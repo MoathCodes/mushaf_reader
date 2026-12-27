@@ -6,6 +6,7 @@ import 'package:mushaf_reader/src/data/models/mushaf_style.dart'
     show StyleModifier;
 import 'package:mushaf_reader/src/data/models/surah.dart';
 import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
+import 'package:mushaf_reader/src/presentation/mushaf_ink.dart';
 import 'package:mushaf_reader/src/presentation/quran_data_builder.dart';
 import 'package:mushaf_reader/src/presentation/widgets/surah_name_widget.dart';
 import 'package:vector_graphics/vector_graphics.dart';
@@ -163,14 +164,14 @@ class SurahHeaderWidget extends StatelessWidget {
               : MushafConstants.surahHeaderLightAsset),
       package: custom == null ? packageName : null,
     );
-    if (_surahData != null) return _header(banner, _surahData);
+    if (_surahData != null) return _header(banner, _surahData, useDark);
     return QuranDataBuilder<Surah>(
       request: _surahNumber!,
       repository: repository,
       peek: (repository) => repository.getSurahSync(_surahNumber),
       load: (repository) => repository.getSurah(_surahNumber),
       loading: banner,
-      builder: (context, surah) => _header(banner, surah),
+      builder: (context, surah) => _header(banner, surah, useDark),
     );
   }
 
@@ -200,7 +201,7 @@ class SurahHeaderWidget extends StatelessWidget {
     );
   }
 
-  Widget _header(Widget banner, Surah surah) => MergeSemantics(
+  Widget _header(Widget banner, Surah surah, bool dark) => MergeSemantics(
     child: Semantics(
       header: true,
       child: GestureDetector(
@@ -212,11 +213,14 @@ class SurahHeaderWidget extends StatelessWidget {
           alignment: Alignment.center,
           children: [
             banner,
-            SurahNameWidget(
-              surahData: surah,
-              fontSize: fontSize ?? 25,
-              textStyle: textStyle,
-              styleModifier: styleModifier,
+            MushafInk(
+              paper: dark ? Brightness.dark : Brightness.light,
+              child: SurahNameWidget(
+                surahData: surah,
+                fontSize: fontSize ?? 25,
+                textStyle: textStyle,
+                styleModifier: styleModifier,
+              ),
             ),
           ],
         ),

@@ -3,6 +3,7 @@ import 'package:mushaf_reader/src/core/extensions.dart';
 import 'package:mushaf_reader/src/core/fonts.dart';
 import 'package:mushaf_reader/src/data/models/mushaf_style.dart'
     show StyleModifier;
+import 'package:mushaf_reader/src/presentation/mushaf_ink.dart';
 import 'package:mushaf_reader/src/presentation/mushaf_labels.dart';
 
 /// A widget that displays a Mushaf page number in Hindu-Arabic numerals.
@@ -79,6 +80,7 @@ class PageNumberWidget extends StatelessWidget {
     final effectiveStyle = MushafTextStyleMerger.mergePageNumberStyle(
       userStyle: textStyle,
       modifier: styleModifier,
+      color: MushafInk.of(context),
       baseSize:
           fontSize ?? textStyle?.fontSize ?? MushafBaseFontSizes.pageNumber,
       scaleFactor: 1.0,

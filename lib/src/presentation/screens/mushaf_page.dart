@@ -9,6 +9,7 @@ import 'package:mushaf_reader/src/data/repository/bundled_quran_repository.dart'
 import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
 import 'package:mushaf_reader/src/logic/mushaf_reader_controller.dart';
 import 'package:mushaf_reader/src/presentation/mushaf_error_view.dart';
+import 'package:mushaf_reader/src/presentation/mushaf_ink.dart';
 import 'package:mushaf_reader/src/presentation/mushaf_labels.dart';
 import 'package:mushaf_reader/src/presentation/mushaf_loading.dart';
 import 'package:mushaf_reader/src/presentation/quran_data_builder.dart';
@@ -239,14 +240,19 @@ class _MushafPageState extends State<MushafPage>
           explicitChildNodes: true,
           label: MushafLabels.of(context).page(widget.page),
           child: LayoutBuilder(
-            builder: (context, constraints) => _page(data, constraints),
+            builder: (context, constraints) =>
+                _page(context, data, constraints),
           ),
         ),
       ),
     );
   }
 
-  Widget _page(QuranPage data, BoxConstraints constraints) {
+  Widget _page(
+    BuildContext context,
+    QuranPage data,
+    BoxConstraints constraints,
+  ) {
     final style = widget.style ?? const MushafStyle();
     final scale = style.scale;
     final width = constraints.maxWidth.isFinite
@@ -269,12 +275,15 @@ class _MushafPageState extends State<MushafPage>
         : 1.0;
     final layoutWidth = fixedFonts ? width : scale.referenceWidth;
 
+    final paper = MushafInk.paper(context, style.backgroundColor);
+    final ink = MushafInk.on(paper);
     final ayahFontSize = scale.getAyahFontSize(layoutScale);
     final ayahStyle = MushafTextStyleMerger.mergeAyahStyle(
       userStyle: style.ayahStyle,
       modifier: style.ayahStyleModifier,
       pageNumber: widget.page,
       baseSize: ayahFontSize,
+      color: ink,
     );
     final activeStyle =
         style.activeAyahStyle != null || style.activeAyahStyleModifier != null
@@ -283,8 +292,15 @@ class _MushafPageState extends State<MushafPage>
             modifier: style.activeAyahStyleModifier,
             pageNumber: widget.page,
             baseSize: ayahFontSize,
+            color: ink,
           )
-        : ayahStyle.copyWith(backgroundColor: style.highlightColor);
+        : ayahStyle.copyWith(
+            backgroundColor: style.highlightColor,
+            // Text without a colour of its own stays readable on the highlight.
+            color: ayahStyle.color == ink
+                ? MushafInk.on(MushafInk.paper(context, style.highlightColor))
+                : null,
+          );
 
     Widget text() => Column(
       mainAxisSize: MainAxisSize.min,
@@ -313,7 +329,14 @@ class _MushafPageState extends State<MushafPage>
       mainAxisSize: MainAxisSize.min,
       children: [
         if (widget.hideHeader != true)
-          SizedBox(width: layoutWidth, child: _header(data, layoutScale)),
+          SizedBox(
+            width: layoutWidth,
+            // Keeps the headers of facing pages apart.
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20 * layoutScale),
+              child: _header(data, layoutScale),
+            ),
+          ),
         const SizedBox(height: 8),
         if (widget.enableAyahHighlight && widget.controller != null)
           ListenableBuilder(
@@ -347,9 +370,12 @@ class _MushafPageState extends State<MushafPage>
               ),
       ),
     );
-    return style.backgroundColor == null
-        ? content
-        : ColoredBox(color: style.backgroundColor!, child: content);
+    return MushafInk(
+      paper: paper,
+      child: style.backgroundColor == null
+          ? content
+          : ColoredBox(color: style.backgroundColor!, child: content),
+    );
   }
 
   /// The surah name and the juz, above the text.

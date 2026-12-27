@@ -9,6 +9,7 @@ import 'package:mushaf_reader/src/data/repository/bundled_quran_repository.dart'
 import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
 import 'package:mushaf_reader/src/logic/mushaf_reader_controller.dart';
 import 'package:mushaf_reader/src/presentation/mushaf_error_view.dart';
+import 'package:mushaf_reader/src/presentation/mushaf_ink.dart';
 import 'package:mushaf_reader/src/presentation/mushaf_loading.dart';
 import 'package:mushaf_reader/src/presentation/quran_data_builder.dart';
 import 'package:mushaf_reader/src/presentation/widgets/mushaf_page_surah_blocks.dart';
@@ -229,6 +230,7 @@ class MushafPageRange extends StatelessWidget {
 
   Widget _passage(BuildContext context, List<_Slice> slices) {
     final background = style?.backgroundColor;
+    final paper = MushafInk.paper(context, background);
     final passage = MediaQuery(
       data: MediaQuery.of(
         context,
@@ -242,19 +244,22 @@ class MushafPageRange extends StatelessWidget {
             children: [
               for (final (index, slice) in slices.indexed) ...[
                 if (index > 0) SizedBox(height: sliceSpacing),
-                _buildSlice(slice, constraints.maxWidth),
+                _buildSlice(slice, constraints.maxWidth, MushafInk.on(paper)),
               ],
             ],
           ),
         ),
       ),
     );
-    return background == null
-        ? passage
-        : ColoredBox(color: background, child: passage);
+    return MushafInk(
+      paper: paper,
+      child: background == null
+          ? passage
+          : ColoredBox(color: background, child: passage),
+    );
   }
 
-  Widget _buildSlice(_Slice slice, double availableWidth) {
+  Widget _buildSlice(_Slice slice, double availableWidth, Color ink) {
     final mushafStyle = style ?? const MushafStyle();
     final scaleConfig = mushafStyle.scale;
     // The height is open, so the text takes the width it is given.
@@ -271,6 +276,7 @@ class MushafPageRange extends StatelessWidget {
       modifier: mushafStyle.ayahStyleModifier,
       pageNumber: slice.page.pageNumber,
       baseSize: scaleConfig.getAyahFontSize(scale),
+      color: ink,
     );
 
     return Center(

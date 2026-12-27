@@ -5,6 +5,7 @@ import 'package:mushaf_reader/src/data/models/mushaf_style.dart'
     show StyleModifier;
 import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
 import 'package:mushaf_reader/src/presentation/mushaf_error_view.dart';
+import 'package:mushaf_reader/src/presentation/mushaf_ink.dart';
 import 'package:mushaf_reader/src/presentation/mushaf_labels.dart';
 import 'package:mushaf_reader/src/presentation/mushaf_loading.dart';
 import 'package:mushaf_reader/src/presentation/quran_data_builder.dart';
@@ -190,6 +191,7 @@ class AyahWidget extends StatelessWidget {
       style: MushafTextStyleMerger.mergeAyahStyle(
         userStyle: style,
         modifier: styleModifier,
+        color: MushafInk.of(context),
         pageNumber: ayah.page,
         baseSize: fontSize ?? style?.fontSize ?? MushafBaseFontSizes.ayah,
       ),

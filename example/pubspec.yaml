@@ -1,10 +1,10 @@
 name: example
-description: "Runnable showcase for mushaf_reader widgets."
+description: A small Quran reader built with mushaf_reader.
 publish_to: 'none'
 version: 0.1.0
 
 environment:
-  sdk: ^3.10.0
+  sdk: ^3.12.0
 
 dependencies:
   flutter:
@@ -13,15 +13,13 @@ dependencies:
     sdk: flutter
   mushaf_reader:
     path: ../
-  slang: ^4.15.0
-  slang_flutter: ^4.15.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
-  build_runner: ^2.4.0
-  slang_build_runner: ^4.15.0
+  flutter_lints: ^6.0.0
+  integration_test:
+    sdk: flutter
 
 flutter:
   uses-material-design: true

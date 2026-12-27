@@ -263,7 +263,9 @@ class MushafStyle {
   /// Customize color, weight, decoration, etc. The `fontFamily` and `package`
   /// are always overridden with the appropriate page-specific QCF4 font.
   ///
-  /// If null, default styling is used (black text, 1.6 line height).
+  /// What you leave out keeps its default: a line height of 1.6, and black text
+  /// on light paper or white on dark. The paper is [backgroundColor], or the
+  /// app's theme without one.
   final TextStyle? ayahStyle;
 
   /// The text style applied to the currently selected/highlighted Ayah.

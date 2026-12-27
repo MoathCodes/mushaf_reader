@@ -3,6 +3,7 @@ import 'package:mushaf_reader/src/core/fonts.dart';
 import 'package:mushaf_reader/src/data/models/mushaf_style.dart'
     show StyleModifier;
 import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
+import 'package:mushaf_reader/src/presentation/mushaf_ink.dart';
 import 'package:mushaf_reader/src/presentation/quran_data_builder.dart';
 import 'package:mushaf_reader/src/presentation/widgets/glyph_text.dart';
 
@@ -94,23 +95,24 @@ class BasmalahWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (glyph?.isNotEmpty ?? false) return _text(glyph!);
+    if (glyph?.isNotEmpty ?? false) return _text(context, glyph!);
     return QuranDataBuilder<String>(
       request: 'basmalah',
       repository: repository,
       peek: (repository) => repository.getBasmalahSync(),
       load: (repository) => repository.getBasmalah(),
-      builder: (context, glyph) => _text(glyph),
+      builder: _text,
     );
   }
 
-  Widget _text(String glyph) => GlyphText(
+  Widget _text(BuildContext context, String glyph) => GlyphText(
     glyph,
     label: spokenText,
     textAlign: TextAlign.center,
     style: MushafTextStyleMerger.mergeBasmalahStyle(
       userStyle: textStyle,
       modifier: styleModifier,
+      color: MushafInk.of(context),
       baseSize: fontSize ?? textStyle?.fontSize ?? MushafBaseFontSizes.basmalah,
     ),
   );

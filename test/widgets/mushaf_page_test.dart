@@ -141,6 +141,73 @@ void main() {
     ]);
   });
 
+  group('text without a colour', () {
+    (Color?, Color?) inks(WidgetTester tester) {
+      final verses = tester.widget<PageAyahWidget>(
+        find.byType(PageAyahWidget).first,
+      );
+      return (verses.style.color, verses.activeStyle!.color);
+    }
+
+    for (final (name, brightness, background, ink, highlighted) in [
+      ('light app', Brightness.light, null, Colors.black, Colors.black),
+      ('dark app', Brightness.dark, null, Colors.white, Colors.black),
+      (
+        'cream page in a dark app',
+        Brightness.dark,
+        const Color(0xFFFFFBF0),
+        Colors.black,
+        Colors.black,
+      ),
+      (
+        'see-through page in a light app',
+        Brightness.light,
+        Colors.transparent,
+        Colors.black,
+        Colors.black,
+      ),
+    ]) {
+      testWidgets('can be read: $name', (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(brightness: brightness),
+            home: MushafPage(
+              page: 2,
+              style: MushafStyle(
+                backgroundColor: background,
+                // A style without a colour or a height keeps the defaults.
+                ayahStyle: const TextStyle(fontWeight: FontWeight.w500),
+              ),
+            ),
+          ),
+        );
+        expect(inks(tester), (ink, highlighted));
+        final verses = tester.widget<PageAyahWidget>(
+          find.byType(PageAyahWidget).first,
+        );
+        expect(verses.style.height, 1.6);
+        expect(verses.style.fontWeight, FontWeight.w500);
+        for (final type in [JuzWidget, PageNumberWidget, BasmalahWidget]) {
+          final text = tester.widget<Text>(
+            find.descendant(of: find.byType(type), matching: find.byType(Text)),
+          );
+          expect(text.style!.color, ink, reason: '$type');
+        }
+        final banner = tester.widget<Text>(
+          find.descendant(
+            of: find.byType(SurahHeaderWidget),
+            matching: find.byType(Text),
+          ),
+        );
+        // The banner follows the app, not the page.
+        expect(
+          banner.style!.color,
+          brightness == Brightness.dark ? Colors.white : Colors.black,
+        );
+      });
+    }
+  });
+
   group('when loading fails', () {
     testWidgets('it says so, and the button tries again', (tester) async {
       final controller = MushafReaderController(

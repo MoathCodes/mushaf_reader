@@ -4,6 +4,7 @@ import 'package:mushaf_reader/src/data/models/mushaf_style.dart'
     show StyleModifier;
 import 'package:mushaf_reader/src/data/models/surah.dart';
 import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
+import 'package:mushaf_reader/src/presentation/mushaf_ink.dart';
 import 'package:mushaf_reader/src/presentation/mushaf_labels.dart';
 import 'package:mushaf_reader/src/presentation/quran_data_builder.dart';
 import 'package:mushaf_reader/src/presentation/widgets/glyph_text.dart';
@@ -130,6 +131,7 @@ class SurahNameWidget extends StatelessWidget {
     style: MushafTextStyleMerger.mergeBasmalahStyle(
       userStyle: textStyle,
       modifier: styleModifier,
+      color: MushafInk.of(context),
       baseSize: fontSize ?? textStyle?.fontSize ?? MushafBaseFontSizes.basmalah,
     ),
   );
