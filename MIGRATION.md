@@ -37,6 +37,19 @@ same folder.
 | `MushafScale.scaleForWidth` | Removed. It did not match what the page draws |
 | `KfqcPageGeometry` | Removed. Use `mushafReferencePageHeight` |
 | `SurahTiming`, `AyahTiming` | Removed. Keep your own model for recitation times |
+| `MushafPageNotifier`, `MushafSelectionNotifier` | Private now. A stand-in for a test implements `MushafPageListenable` or `MushafSelectionListenable` |
+
+## New names that may clash with yours
+
+The package now has `AyahReference`, `QuranSearchKind`, `QuranSearchResult`,
+`searchSurahs`, `searchJuzs`, `searchHizbs`, `normalizeQuranSearchQuery`,
+`normalizeArabicForSearch`, `arabicSearchContains` and
+`arabicSearchStartsWith`. If your app has its own, delete yours, or import the
+package with `hide AyahReference`.
+
+- `QuranSearchKind` has a `page` value, so a `switch` over it needs that case.
+- `AyahReference` is a plain class. If yours was made by `freezed` and other
+  `freezed` classes contain it, run `build_runner` again.
 
 ## Behaves differently
 
@@ -51,6 +64,8 @@ same folder.
 - Text without a colour is white on a dark page. It was always black.
 - A `TextStyle` in `MushafStyle` keeps the defaults you leave out, such as the
   line height. It used to drop them.
+- Verses and names in the page fonts no longer pick up line spacing from the
+  app's text style. A picture test of your screen may move by a pixel or two.
 - The page ignores the system's text size and bold text. If you wrapped the
   reader in a `MediaQuery` for that, remove it.
 - The page describes itself to screen readers. If you wrapped the reader in

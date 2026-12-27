@@ -232,9 +232,8 @@ class _MushafPageState extends State<MushafPage>
       loading: widget.loadingWidget ?? MushafLoading.none,
       errorBuilder: widget.errorBuilder ?? MushafErrorView.builder,
       builder: (context, data) => MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(textScaler: TextScaler.noScaling, boldText: false),
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.noScaling, boldText: false),
         child: Semantics(
           container: true,
           explicitChildNodes: true,

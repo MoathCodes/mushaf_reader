@@ -298,9 +298,9 @@ class MushafTextStyleMerger {
   }) {
     final fontSize = (userStyle?.fontSize ?? baseSize) * scaleFactor;
 
-    final result = MushafFonts.pageNumberStyle(
-      fontSize: fontSize,
-    )._under(userStyle, color).copyWith(fontSize: fontSize);
+    final result = MushafFonts.pageNumberStyle(fontSize: fontSize)
+        ._under(userStyle, color)
+        .copyWith(fontSize: fontSize);
     return modifier?.call(result) ?? result;
   }
 }

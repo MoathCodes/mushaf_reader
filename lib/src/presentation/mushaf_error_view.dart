@@ -4,8 +4,11 @@ import 'package:mushaf_reader/src/presentation/mushaf_labels.dart';
 /// Builds what is shown when Quran data could not be loaded.
 ///
 /// [retry] loads it again.
-typedef MushafErrorBuilder =
-    Widget Function(BuildContext context, Object error, VoidCallback retry);
+typedef MushafErrorBuilder = Widget Function(
+  BuildContext context,
+  Object error,
+  VoidCallback retry,
+);
 
 /// The error shown when no [MushafErrorBuilder] is given: one line of text and
 /// a button that tries again.

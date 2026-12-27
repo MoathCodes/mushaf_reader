@@ -169,8 +169,7 @@ class MushafReaderController implements Listenable {
   /// rebuild then, so they are told right after that frame.
   void _notifyPage() {
     if (_disposed || _notificationScheduled) return;
-    if (WidgetsBinding.instance.schedulerPhase !=
-        SchedulerPhase.persistentCallbacks) {
+    if (!_isBuilding) {
       _page.notify();
       return;
     }
@@ -179,6 +178,16 @@ class MushafReaderController implements Listenable {
       _notificationScheduled = false;
       if (!_disposed) _page.notify();
     });
+  }
+
+  static bool get _isBuilding {
+    try {
+      return SchedulerBinding.instance.schedulerPhase ==
+          SchedulerPhase.persistentCallbacks;
+    } on Object {
+      // A plain unit test has no binding, and nothing to build either.
+      return false;
+    }
   }
 
   @override

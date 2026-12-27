@@ -161,9 +161,8 @@ Future<List<QuranSearchResult>> searchQuran(
     ];
   }
 
-  final reference = RegExp(
-    r'^(\d+)(?:\s*[:：/.-]\s*|\s+)(\d+)$',
-  ).firstMatch(query);
+  final reference = RegExp(r'^(\d+)(?:\s*[:：/.-]\s*|\s+)(\d+)$')
+      .firstMatch(query);
   if (reference != null) {
     return verse(int.parse(reference[1]!), int.parse(reference[2]!));
   }
@@ -227,9 +226,13 @@ Future<List<QuranSearchResult>> searchQuran(
     await division(
       QuranSearchKind.page,
       MushafConstants.pageCount,
-      () async => (await repository.getPage(
-        number,
-      )).surahs.firstOrNull?.ayahs.firstOrNull?.ayahId,
+      () async =>
+          (await repository.getPage(number))
+              .surahs
+              .firstOrNull
+              ?.ayahs
+              .firstOrNull
+              ?.ayahId,
     );
     return results;
   }
@@ -269,11 +272,12 @@ bool _names(String arabic, String english, String wanted) =>
 
 /// Drops what Latin spellings of surah names disagree on: a leading "al",
 /// spaces and hyphens, doubled vowels and a final h.
-String _looseName(String name) => normalizeQuranSearchQuery(name)
-    .replaceFirst(RegExp(r'^al[\s-]*'), '')
-    .replaceAll(RegExp(r"[\s’'\-]"), '')
-    .replaceAllMapped(RegExp(r'([aeiou])\1+'), (match) => match[1]!)
-    .replaceFirst(RegExp(r'(?<=[aeiou])h$'), '');
+String _looseName(String name) =>
+    normalizeQuranSearchQuery(name)
+        .replaceFirst(RegExp(r'^al[\s-]*'), '')
+        .replaceAll(RegExp(r"[\s’'\-]"), '')
+        .replaceAllMapped(RegExp(r'([aeiou])\1+'), (match) => match[1]!)
+        .replaceFirst(RegExp(r'(?<=[aeiou])h$'), '');
 
 Iterable<T> _ranked<T>(
   List<T> items,

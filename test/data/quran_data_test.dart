@@ -50,9 +50,9 @@ void main() {
   });
 
   test('the glyphs are those of the source file', () async {
-    final source =
-        jsonDecode(File('assets/jsons/quran_full.json').readAsStringSync())
-            as Map<String, dynamic>;
+    final source = jsonDecode(
+      File('assets/jsons/quran_full.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
     var checked = 0;
     for (final page in (source['data'] as Map)['pages'] as List) {
       for (final aya in (page as Map)['ayas'] as List) {

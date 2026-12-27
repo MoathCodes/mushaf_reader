@@ -4,7 +4,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'kfqc_page_geometry.dart';
+
 import 'package:path/path.dart' as p;
 
 /// Result of comparing a Flutter screenshot to a KFQC SVG raster.

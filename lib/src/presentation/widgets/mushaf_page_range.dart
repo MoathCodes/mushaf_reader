@@ -232,9 +232,8 @@ class MushafPageRange extends StatelessWidget {
     final background = style?.backgroundColor;
     final paper = MushafInk.paper(context, background);
     final passage = MediaQuery(
-      data: MediaQuery.of(
-        context,
-      ).copyWith(textScaler: TextScaler.noScaling, boldText: false),
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.noScaling, boldText: false),
       child: Directionality(
         textDirection: textDirection,
         child: LayoutBuilder(

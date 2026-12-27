@@ -23,10 +23,9 @@ void main(List<String> args) {
     exit(1);
   }
 
-  final markers =
-      (jsonDecode(File('${kfqc.path}/json/markers.json').readAsStringSync())
-              as List)
-          .cast<Map<String, dynamic>>();
+  final markers = (jsonDecode(
+    File('${kfqc.path}/json/markers.json').readAsStringSync(),
+  ) as List).cast<Map<String, dynamic>>();
 
   final byPage = <int, List<Map<String, dynamic>>>{};
   for (final m in markers) {

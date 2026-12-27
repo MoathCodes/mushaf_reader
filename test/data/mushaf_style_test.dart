@@ -67,9 +67,8 @@ void main() {
 
     test('preserves explicit TextStyle bases from constructor', () {
       const base = TextStyle(color: Colors.blue);
-      final style = const MushafStyle(
-        ayahStyle: base,
-      ).modify(ayah: (s) => s.copyWith(fontWeight: FontWeight.w600));
+      final style = const MushafStyle(ayahStyle: base)
+          .modify(ayah: (s) => s.copyWith(fontWeight: FontWeight.w600));
 
       expect(style.ayahStyle, base);
       expect(style.ayahStyleModifier!(base).fontWeight, FontWeight.w600);

@@ -184,9 +184,8 @@ class AyahWidget extends StatelessWidget {
         : (_, _, _) => errorWidget!,
     builder: (context, ayah) => GlyphText(
       ayah.codeV4,
-      label: MushafLabels.of(
-        context,
-      ).ayah(ayah.numberInSurah, ayah.readableText),
+      label: MushafLabels.of(context)
+          .ayah(ayah.numberInSurah, ayah.readableText),
       textAlign: TextAlign.right,
       style: MushafTextStyleMerger.mergeAyahStyle(
         userStyle: style,

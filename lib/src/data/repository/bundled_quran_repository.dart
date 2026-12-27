@@ -295,9 +295,9 @@ class _QuranData {
     }
     pageStarts[MushafConstants.pageCount + 1] = MushafConstants.ayahCount + 1;
 
-    final json =
-        jsonDecode(utf8.decode(Uint8List.sublistView(index)))
-            as Map<String, dynamic>;
+    final json = jsonDecode(
+      utf8.decode(Uint8List.sublistView(index)),
+    ) as Map<String, dynamic>;
     return _QuranData._(
       json,
       bytes: bytes,
