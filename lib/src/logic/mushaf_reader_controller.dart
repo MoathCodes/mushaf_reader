@@ -221,7 +221,7 @@ class MushafReaderController implements Listenable {
 
   /// The page view's own controller, for a custom page view.
   PageController get pageController =>
-      _pageController ??= PageController(initialPage: _viewIndex(currentPage));
+      _pageController ??= _CurrentPageController(this);
 
   /// Where this controller gets its data.
   IQuranRepository get repository => _repo;
@@ -641,4 +641,17 @@ class MushafReaderController implements Listenable {
   Future<void> preloadPages(List<int> pageNumbers) async {
     await Future.wait(pageNumbers.map(getPage));
   }
+}
+
+/// Starts every new page view on the page the reader is on.
+///
+/// A plain [PageController] keeps the page it was created with, and a reader
+/// that is shown again, or changes to two pages, would start there.
+class _CurrentPageController extends PageController {
+  _CurrentPageController(this._reader) : super(keepPage: false);
+
+  final MushafReaderController _reader;
+
+  @override
+  int get initialPage => _reader._viewIndex(_reader.currentPage);
 }

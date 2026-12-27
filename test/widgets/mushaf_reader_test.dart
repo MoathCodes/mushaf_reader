@@ -81,6 +81,61 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  group('a reader that is shown again', () {
+    // The page the controller began with, far beyond the 302 spreads, and the
+    // page the user reads now.
+    const first = 445;
+    const reading = 51;
+
+    testWidgets('starts on the page the user reads', (tester) async {
+      final controller = create(initialPage: first);
+      await tester.pumpWidget(app(MushafReader(controller: controller)));
+      controller.jumpToPage(reading);
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(app(const SizedBox()));
+
+      final (:widget, :log) = logging(controller: controller);
+      await tester.pumpWidget(app(widget));
+      expect(visiblePages(tester), [reading], reason: 'the very first frame');
+      await tester.pumpAndSettle();
+      expect(visiblePages(tester), [reading]);
+      expect(log, isEmpty);
+    });
+
+    for (final (name, keyed) in [('kept', false), ('new', true)]) {
+      testWidgets('keeps the page with two pages, in a $name reader', (
+        tester,
+      ) async {
+        final controller = create(initialPage: first);
+        final log = <String>[];
+        Widget reader(int pages) => app(
+          MushafReader(
+            key: keyed ? ValueKey(pages) : null,
+            controller: controller,
+            pagesPerViewport: pages,
+            onPageSettled: (page) => log.add('settled $page'),
+          ),
+        );
+        await tester.pumpWidget(reader(1));
+        controller.jumpToPage(reading);
+        await tester.pumpAndSettle();
+        log.clear();
+
+        await tester.pumpWidget(reader(2));
+        expect(visiblePages(tester), [reading, reading + 1]);
+        await tester.pumpAndSettle();
+        expect(visiblePages(tester), [reading, reading + 1]);
+        expect(controller.currentPages, (reading, reading + 1));
+
+        await tester.pumpWidget(reader(1));
+        await tester.pumpAndSettle();
+        expect(visiblePages(tester), [reading]);
+        expect(controller.currentPage, reading);
+        expect(log, isEmpty);
+      });
+    }
+  });
+
   group('turning pages', () {
     testWidgets('a swipe goes to the next page and reports it once', (
       tester,
