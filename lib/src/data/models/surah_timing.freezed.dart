@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'surah_timing.dart';
@@ -9,6 +9,7 @@ part of 'surah_timing.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -31,16 +32,21 @@ $AyahTimingCopyWith<AyahTiming> get copyWith => _$AyahTimingCopyWithImpl<AyahTim
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AyahTiming&&(identical(other.ayah, ayah) || other.ayah == ayah)&&(identical(other.startMs, startMs) || other.startMs == startMs)&&(identical(other.endMs, endMs) || other.endMs == endMs));
+  final _this = this as AyahTiming;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AyahTiming&&(identical(other.ayah, _this.ayah) || other.ayah == _this.ayah)&&(identical(other.startMs, _this.startMs) || other.startMs == _this.startMs)&&(identical(other.endMs, _this.endMs) || other.endMs == _this.endMs));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,ayah,startMs,endMs);
+int get hashCode {
+  final _this = this as AyahTiming;
+  return Object.hash(runtimeType,_this.ayah,_this.startMs,_this.endMs);
+}
 
 @override
 String toString() {
-  return 'AyahTiming(ayah: $ayah, startMs: $startMs, endMs: $endMs)';
+  final _this = this as AyahTiming;
+  return 'AyahTiming(ayah: ${_this.ayah}, startMs: ${_this.startMs}, endMs: ${_this.endMs})';
 }
 
 
@@ -69,7 +75,7 @@ class _$AyahTimingCopyWithImpl<$Res>
 /// Create a copy of AyahTiming
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? ayah = null,Object? startMs = null,Object? endMs = null,}) {
-  return _then(_self.copyWith(
+  return _then(AyahTiming(
 ayah: null == ayah ? _self.ayah : ayah // ignore: cast_nullable_to_non_nullable
 as int,startMs: null == startMs ? _self.startMs : startMs // ignore: cast_nullable_to_non_nullable
 as int,endMs: null == endMs ? _self.endMs : endMs // ignore: cast_nullable_to_non_nullable
@@ -237,16 +243,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AyahTiming&&(identical(other.ayah, ayah) || other.ayah == ayah)&&(identical(other.startMs, startMs) || other.startMs == startMs)&&(identical(other.endMs, endMs) || other.endMs == endMs));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AyahTiming&&(identical(other.ayah, ayah) || other.ayah == ayah)&&(identical(other.startMs, startMs) || other.startMs == startMs)&&(identical(other.endMs, endMs) || other.endMs == endMs));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,ayah,startMs,endMs);
+int get hashCode {
+    return Object.hash(runtimeType,ayah,startMs,endMs);
+}
 
 @override
 String toString() {
-  return 'AyahTiming(ayah: $ayah, startMs: $startMs, endMs: $endMs)';
+    return 'AyahTiming(ayah: $ayah, startMs: $startMs, endMs: $endMs)';
 }
 
 
@@ -306,16 +314,21 @@ $SurahTimingCopyWith<SurahTiming> get copyWith => _$SurahTimingCopyWithImpl<Sura
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SurahTiming&&(identical(other.surah, surah) || other.surah == surah)&&(identical(other.readId, readId) || other.readId == readId)&&const DeepCollectionEquality().equals(other.ayat, ayat));
+  final _this = this as SurahTiming;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SurahTiming&&(identical(other.surah, _this.surah) || other.surah == _this.surah)&&(identical(other.readId, _this.readId) || other.readId == _this.readId)&&const DeepCollectionEquality().equals(other.ayat, _this.ayat));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,surah,readId,const DeepCollectionEquality().hash(ayat));
+int get hashCode {
+  final _this = this as SurahTiming;
+  return Object.hash(runtimeType,_this.surah,_this.readId,const DeepCollectionEquality().hash(_this.ayat));
+}
 
 @override
 String toString() {
-  return 'SurahTiming(surah: $surah, readId: $readId, ayat: $ayat)';
+  final _this = this as SurahTiming;
+  return 'SurahTiming(surah: ${_this.surah}, readId: ${_this.readId}, ayat: ${_this.ayat})';
 }
 
 
@@ -344,7 +357,7 @@ class _$SurahTimingCopyWithImpl<$Res>
 /// Create a copy of SurahTiming
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? surah = null,Object? readId = null,Object? ayat = null,}) {
-  return _then(_self.copyWith(
+  return _then(SurahTiming(
 surah: null == surah ? _self.surah : surah // ignore: cast_nullable_to_non_nullable
 as int,readId: null == readId ? _self.readId : readId // ignore: cast_nullable_to_non_nullable
 as int,ayat: null == ayat ? _self.ayat : ayat // ignore: cast_nullable_to_non_nullable
@@ -512,16 +525,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SurahTiming&&(identical(other.surah, surah) || other.surah == surah)&&(identical(other.readId, readId) || other.readId == readId)&&const DeepCollectionEquality().equals(other.ayat, ayat));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SurahTiming&&(identical(other.surah, surah) || other.surah == surah)&&(identical(other.readId, readId) || other.readId == readId)&&const DeepCollectionEquality().equals(other.ayat, ayat));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,surah,readId,const DeepCollectionEquality().hash(ayat));
+int get hashCode {
+    return Object.hash(runtimeType,surah,readId,const DeepCollectionEquality().hash(ayat));
+}
 
 @override
 String toString() {
-  return 'SurahTiming(surah: $surah, readId: $readId, ayat: $ayat)';
+    return 'SurahTiming(surah: $surah, readId: $readId, ayat: $ayat)';
 }
 
 

@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'page_layouts.dart';
@@ -9,6 +9,7 @@ part of 'page_layouts.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -32,16 +33,21 @@ $PageLayoutsCopyWith<PageLayouts> get copyWith => _$PageLayoutsCopyWithImpl<Page
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PageLayouts&&(identical(other.page, page) || other.page == page)&&(identical(other.ayahId, ayahId) || other.ayahId == ayahId)&&(identical(other.lineStart, lineStart) || other.lineStart == lineStart)&&(identical(other.lineEnd, lineEnd) || other.lineEnd == lineEnd));
+  final _this = this as PageLayouts;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PageLayouts&&(identical(other.page, _this.page) || other.page == _this.page)&&(identical(other.ayahId, _this.ayahId) || other.ayahId == _this.ayahId)&&(identical(other.lineStart, _this.lineStart) || other.lineStart == _this.lineStart)&&(identical(other.lineEnd, _this.lineEnd) || other.lineEnd == _this.lineEnd));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,page,ayahId,lineStart,lineEnd);
+int get hashCode {
+  final _this = this as PageLayouts;
+  return Object.hash(runtimeType,_this.page,_this.ayahId,_this.lineStart,_this.lineEnd);
+}
 
 @override
 String toString() {
-  return 'PageLayouts(page: $page, ayahId: $ayahId, lineStart: $lineStart, lineEnd: $lineEnd)';
+  final _this = this as PageLayouts;
+  return 'PageLayouts(page: ${_this.page}, ayahId: ${_this.ayahId}, lineStart: ${_this.lineStart}, lineEnd: ${_this.lineEnd})';
 }
 
 
@@ -70,7 +76,7 @@ class _$PageLayoutsCopyWithImpl<$Res>
 /// Create a copy of PageLayouts
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? page = null,Object? ayahId = null,Object? lineStart = null,Object? lineEnd = null,}) {
-  return _then(_self.copyWith(
+  return _then(PageLayouts(
 page: null == page ? _self.page : page // ignore: cast_nullable_to_non_nullable
 as int,ayahId: null == ayahId ? _self.ayahId : ayahId // ignore: cast_nullable_to_non_nullable
 as int,lineStart: null == lineStart ? _self.lineStart : lineStart // ignore: cast_nullable_to_non_nullable
@@ -241,16 +247,18 @@ _$PageLayoutsCopyWith<_PageLayouts> get copyWith => __$PageLayoutsCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PageLayouts&&(identical(other.page, page) || other.page == page)&&(identical(other.ayahId, ayahId) || other.ayahId == ayahId)&&(identical(other.lineStart, lineStart) || other.lineStart == lineStart)&&(identical(other.lineEnd, lineEnd) || other.lineEnd == lineEnd));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PageLayouts&&(identical(other.page, page) || other.page == page)&&(identical(other.ayahId, ayahId) || other.ayahId == ayahId)&&(identical(other.lineStart, lineStart) || other.lineStart == lineStart)&&(identical(other.lineEnd, lineEnd) || other.lineEnd == lineEnd));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,page,ayahId,lineStart,lineEnd);
+int get hashCode {
+    return Object.hash(runtimeType,page,ayahId,lineStart,lineEnd);
+}
 
 @override
 String toString() {
-  return 'PageLayouts(page: $page, ayahId: $ayahId, lineStart: $lineStart, lineEnd: $lineEnd)';
+    return 'PageLayouts(page: $page, ayahId: $ayahId, lineStart: $lineStart, lineEnd: $lineEnd)';
 }
 
 

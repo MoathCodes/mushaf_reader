@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'ayah_fragment.dart';
@@ -9,6 +9,7 @@ part of 'ayah_fragment.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -34,16 +35,21 @@ $AyahFragmentCopyWith<AyahFragment> get copyWith => _$AyahFragmentCopyWithImpl<A
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AyahFragment&&(identical(other.ayahId, ayahId) || other.ayahId == ayahId)&&(identical(other.start, start) || other.start == start)&&(identical(other.end, end) || other.end == end));
+  final _this = this as AyahFragment;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AyahFragment&&(identical(other.ayahId, _this.ayahId) || other.ayahId == _this.ayahId)&&(identical(other.start, _this.start) || other.start == _this.start)&&(identical(other.end, _this.end) || other.end == _this.end));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,ayahId,start,end);
+int get hashCode {
+  final _this = this as AyahFragment;
+  return Object.hash(runtimeType,_this.ayahId,_this.start,_this.end);
+}
 
 @override
 String toString() {
-  return 'AyahFragment(ayahId: $ayahId, start: $start, end: $end)';
+  final _this = this as AyahFragment;
+  return 'AyahFragment(ayahId: ${_this.ayahId}, start: ${_this.start}, end: ${_this.end})';
 }
 
 
@@ -72,7 +78,7 @@ class _$AyahFragmentCopyWithImpl<$Res>
 /// Create a copy of AyahFragment
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? ayahId = null,Object? start = null,Object? end = null,}) {
-  return _then(_self.copyWith(
+  return _then(AyahFragment(
 ayahId: null == ayahId ? _self.ayahId : ayahId // ignore: cast_nullable_to_non_nullable
 as int,start: null == start ? _self.start : start // ignore: cast_nullable_to_non_nullable
 as int,end: null == end ? _self.end : end // ignore: cast_nullable_to_non_nullable
@@ -243,16 +249,18 @@ _$AyahFragmentCopyWith<_AyahFragment> get copyWith => __$AyahFragmentCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AyahFragment&&(identical(other.ayahId, ayahId) || other.ayahId == ayahId)&&(identical(other.start, start) || other.start == start)&&(identical(other.end, end) || other.end == end));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AyahFragment&&(identical(other.ayahId, ayahId) || other.ayahId == ayahId)&&(identical(other.start, start) || other.start == start)&&(identical(other.end, end) || other.end == end));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,ayahId,start,end);
+int get hashCode {
+    return Object.hash(runtimeType,ayahId,start,end);
+}
 
 @override
 String toString() {
-  return 'AyahFragment(ayahId: $ayahId, start: $start, end: $end)';
+    return 'AyahFragment(ayahId: $ayahId, start: $start, end: $end)';
 }
 
 

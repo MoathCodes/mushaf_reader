@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'mushaf_page_info.dart';
@@ -9,6 +9,7 @@ part of 'mushaf_page_info.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -40,16 +41,21 @@ $MushafPageInfoCopyWith<MushafPageInfo> get copyWith => _$MushafPageInfoCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MushafPageInfo&&(identical(other.pageNumber, pageNumber) || other.pageNumber == pageNumber)&&(identical(other.juzNumber, juzNumber) || other.juzNumber == juzNumber)&&const DeepCollectionEquality().equals(other.surahNumbers, surahNumbers)&&const DeepCollectionEquality().equals(other.surahNames, surahNames)&&(identical(other.firstAyahId, firstAyahId) || other.firstAyahId == firstAyahId)&&(identical(other.lastAyahId, lastAyahId) || other.lastAyahId == lastAyahId)&&const DeepCollectionEquality().equals(other.ayahIds, ayahIds));
+  final _this = this as MushafPageInfo;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MushafPageInfo&&(identical(other.pageNumber, _this.pageNumber) || other.pageNumber == _this.pageNumber)&&(identical(other.juzNumber, _this.juzNumber) || other.juzNumber == _this.juzNumber)&&const DeepCollectionEquality().equals(other.surahNumbers, _this.surahNumbers)&&const DeepCollectionEquality().equals(other.surahNames, _this.surahNames)&&(identical(other.firstAyahId, _this.firstAyahId) || other.firstAyahId == _this.firstAyahId)&&(identical(other.lastAyahId, _this.lastAyahId) || other.lastAyahId == _this.lastAyahId)&&const DeepCollectionEquality().equals(other.ayahIds, _this.ayahIds));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,pageNumber,juzNumber,const DeepCollectionEquality().hash(surahNumbers),const DeepCollectionEquality().hash(surahNames),firstAyahId,lastAyahId,const DeepCollectionEquality().hash(ayahIds));
+int get hashCode {
+  final _this = this as MushafPageInfo;
+  return Object.hash(runtimeType,_this.pageNumber,_this.juzNumber,const DeepCollectionEquality().hash(_this.surahNumbers),const DeepCollectionEquality().hash(_this.surahNames),_this.firstAyahId,_this.lastAyahId,const DeepCollectionEquality().hash(_this.ayahIds));
+}
 
 @override
 String toString() {
-  return 'MushafPageInfo(pageNumber: $pageNumber, juzNumber: $juzNumber, surahNumbers: $surahNumbers, surahNames: $surahNames, firstAyahId: $firstAyahId, lastAyahId: $lastAyahId, ayahIds: $ayahIds)';
+  final _this = this as MushafPageInfo;
+  return 'MushafPageInfo(pageNumber: ${_this.pageNumber}, juzNumber: ${_this.juzNumber}, surahNumbers: ${_this.surahNumbers}, surahNames: ${_this.surahNames}, firstAyahId: ${_this.firstAyahId}, lastAyahId: ${_this.lastAyahId}, ayahIds: ${_this.ayahIds})';
 }
 
 
@@ -78,7 +84,7 @@ class _$MushafPageInfoCopyWithImpl<$Res>
 /// Create a copy of MushafPageInfo
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? pageNumber = null,Object? juzNumber = null,Object? surahNumbers = null,Object? surahNames = null,Object? firstAyahId = null,Object? lastAyahId = null,Object? ayahIds = null,}) {
-  return _then(_self.copyWith(
+  return _then(MushafPageInfo(
 pageNumber: null == pageNumber ? _self.pageNumber : pageNumber // ignore: cast_nullable_to_non_nullable
 as int,juzNumber: null == juzNumber ? _self.juzNumber : juzNumber // ignore: cast_nullable_to_non_nullable
 as int,surahNumbers: null == surahNumbers ? _self.surahNumbers : surahNumbers // ignore: cast_nullable_to_non_nullable
@@ -263,16 +269,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MushafPageInfo&&(identical(other.pageNumber, pageNumber) || other.pageNumber == pageNumber)&&(identical(other.juzNumber, juzNumber) || other.juzNumber == juzNumber)&&const DeepCollectionEquality().equals(other.surahNumbers, surahNumbers)&&const DeepCollectionEquality().equals(other.surahNames, surahNames)&&(identical(other.firstAyahId, firstAyahId) || other.firstAyahId == firstAyahId)&&(identical(other.lastAyahId, lastAyahId) || other.lastAyahId == lastAyahId)&&const DeepCollectionEquality().equals(other.ayahIds, ayahIds));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MushafPageInfo&&(identical(other.pageNumber, pageNumber) || other.pageNumber == pageNumber)&&(identical(other.juzNumber, juzNumber) || other.juzNumber == juzNumber)&&const DeepCollectionEquality().equals(other.surahNumbers, surahNumbers)&&const DeepCollectionEquality().equals(other.surahNames, surahNames)&&(identical(other.firstAyahId, firstAyahId) || other.firstAyahId == firstAyahId)&&(identical(other.lastAyahId, lastAyahId) || other.lastAyahId == lastAyahId)&&const DeepCollectionEquality().equals(other.ayahIds, ayahIds));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,pageNumber,juzNumber,const DeepCollectionEquality().hash(surahNumbers),const DeepCollectionEquality().hash(surahNames),firstAyahId,lastAyahId,const DeepCollectionEquality().hash(ayahIds));
+int get hashCode {
+    return Object.hash(runtimeType,pageNumber,juzNumber,const DeepCollectionEquality().hash(surahNumbers),const DeepCollectionEquality().hash(surahNames),firstAyahId,lastAyahId,const DeepCollectionEquality().hash(ayahIds));
+}
 
 @override
 String toString() {
-  return 'MushafPageInfo(pageNumber: $pageNumber, juzNumber: $juzNumber, surahNumbers: $surahNumbers, surahNames: $surahNames, firstAyahId: $firstAyahId, lastAyahId: $lastAyahId, ayahIds: $ayahIds)';
+    return 'MushafPageInfo(pageNumber: $pageNumber, juzNumber: $juzNumber, surahNumbers: $surahNumbers, surahNames: $surahNames, firstAyahId: $firstAyahId, lastAyahId: $lastAyahId, ayahIds: $ayahIds)';
 }
 
 

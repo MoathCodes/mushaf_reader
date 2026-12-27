@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'surah.dart';
@@ -9,6 +9,7 @@ part of 'surah.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -45,16 +46,21 @@ $SurahCopyWith<Surah> get copyWith => _$SurahCopyWithImpl<Surah>(this as Surah, 
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Surah&&(identical(other.number, number) || other.number == number)&&(identical(other.glyph, glyph) || other.glyph == glyph)&&(identical(other.hasBasmalah, hasBasmalah) || other.hasBasmalah == hasBasmalah)&&(identical(other.nameArabic, nameArabic) || other.nameArabic == nameArabic)&&(identical(other.nameEnglish, nameEnglish) || other.nameEnglish == nameEnglish)&&(identical(other.startPage, startPage) || other.startPage == startPage)&&(identical(other.revelationType, revelationType) || other.revelationType == revelationType)&&(identical(other.englishNameTranslation, englishNameTranslation) || other.englishNameTranslation == englishNameTranslation)&&(identical(other.ayahCount, ayahCount) || other.ayahCount == ayahCount));
+  final _this = this as Surah;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Surah&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.glyph, _this.glyph) || other.glyph == _this.glyph)&&(identical(other.hasBasmalah, _this.hasBasmalah) || other.hasBasmalah == _this.hasBasmalah)&&(identical(other.nameArabic, _this.nameArabic) || other.nameArabic == _this.nameArabic)&&(identical(other.nameEnglish, _this.nameEnglish) || other.nameEnglish == _this.nameEnglish)&&(identical(other.startPage, _this.startPage) || other.startPage == _this.startPage)&&(identical(other.revelationType, _this.revelationType) || other.revelationType == _this.revelationType)&&(identical(other.englishNameTranslation, _this.englishNameTranslation) || other.englishNameTranslation == _this.englishNameTranslation)&&(identical(other.ayahCount, _this.ayahCount) || other.ayahCount == _this.ayahCount));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,number,glyph,hasBasmalah,nameArabic,nameEnglish,startPage,revelationType,englishNameTranslation,ayahCount);
+int get hashCode {
+  final _this = this as Surah;
+  return Object.hash(runtimeType,_this.number,_this.glyph,_this.hasBasmalah,_this.nameArabic,_this.nameEnglish,_this.startPage,_this.revelationType,_this.englishNameTranslation,_this.ayahCount);
+}
 
 @override
 String toString() {
-  return 'Surah(number: $number, glyph: $glyph, hasBasmalah: $hasBasmalah, nameArabic: $nameArabic, nameEnglish: $nameEnglish, startPage: $startPage, revelationType: $revelationType, englishNameTranslation: $englishNameTranslation, ayahCount: $ayahCount)';
+  final _this = this as Surah;
+  return 'Surah(number: ${_this.number}, glyph: ${_this.glyph}, hasBasmalah: ${_this.hasBasmalah}, nameArabic: ${_this.nameArabic}, nameEnglish: ${_this.nameEnglish}, startPage: ${_this.startPage}, revelationType: ${_this.revelationType}, englishNameTranslation: ${_this.englishNameTranslation}, ayahCount: ${_this.ayahCount})';
 }
 
 
@@ -83,7 +89,7 @@ class _$SurahCopyWithImpl<$Res>
 /// Create a copy of Surah
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? number = null,Object? glyph = null,Object? hasBasmalah = null,Object? nameArabic = freezed,Object? nameEnglish = freezed,Object? startPage = freezed,Object? revelationType = freezed,Object? englishNameTranslation = freezed,Object? ayahCount = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(Surah(
 number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
 as int,glyph: null == glyph ? _self.glyph : glyph // ignore: cast_nullable_to_non_nullable
 as String,hasBasmalah: null == hasBasmalah ? _self.hasBasmalah : hasBasmalah // ignore: cast_nullable_to_non_nullable
@@ -277,16 +283,18 @@ _$SurahCopyWith<_Surah> get copyWith => __$SurahCopyWithImpl<_Surah>(this, _$ide
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Surah&&(identical(other.number, number) || other.number == number)&&(identical(other.glyph, glyph) || other.glyph == glyph)&&(identical(other.hasBasmalah, hasBasmalah) || other.hasBasmalah == hasBasmalah)&&(identical(other.nameArabic, nameArabic) || other.nameArabic == nameArabic)&&(identical(other.nameEnglish, nameEnglish) || other.nameEnglish == nameEnglish)&&(identical(other.startPage, startPage) || other.startPage == startPage)&&(identical(other.revelationType, revelationType) || other.revelationType == revelationType)&&(identical(other.englishNameTranslation, englishNameTranslation) || other.englishNameTranslation == englishNameTranslation)&&(identical(other.ayahCount, ayahCount) || other.ayahCount == ayahCount));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Surah&&(identical(other.number, number) || other.number == number)&&(identical(other.glyph, glyph) || other.glyph == glyph)&&(identical(other.hasBasmalah, hasBasmalah) || other.hasBasmalah == hasBasmalah)&&(identical(other.nameArabic, nameArabic) || other.nameArabic == nameArabic)&&(identical(other.nameEnglish, nameEnglish) || other.nameEnglish == nameEnglish)&&(identical(other.startPage, startPage) || other.startPage == startPage)&&(identical(other.revelationType, revelationType) || other.revelationType == revelationType)&&(identical(other.englishNameTranslation, englishNameTranslation) || other.englishNameTranslation == englishNameTranslation)&&(identical(other.ayahCount, ayahCount) || other.ayahCount == ayahCount));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,number,glyph,hasBasmalah,nameArabic,nameEnglish,startPage,revelationType,englishNameTranslation,ayahCount);
+int get hashCode {
+    return Object.hash(runtimeType,number,glyph,hasBasmalah,nameArabic,nameEnglish,startPage,revelationType,englishNameTranslation,ayahCount);
+}
 
 @override
 String toString() {
-  return 'Surah(number: $number, glyph: $glyph, hasBasmalah: $hasBasmalah, nameArabic: $nameArabic, nameEnglish: $nameEnglish, startPage: $startPage, revelationType: $revelationType, englishNameTranslation: $englishNameTranslation, ayahCount: $ayahCount)';
+    return 'Surah(number: $number, glyph: $glyph, hasBasmalah: $hasBasmalah, nameArabic: $nameArabic, nameEnglish: $nameEnglish, startPage: $startPage, revelationType: $revelationType, englishNameTranslation: $englishNameTranslation, ayahCount: $ayahCount)';
 }
 
 

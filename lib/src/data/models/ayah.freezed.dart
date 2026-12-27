@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'ayah.dart';
@@ -9,6 +9,7 @@ part of 'ayah.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -71,16 +72,21 @@ $AyahCopyWith<Ayah> get copyWith => _$AyahCopyWithImpl<Ayah>(this as Ayah, _$ide
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Ayah&&(identical(other.ayahId, ayahId) || other.ayahId == ayahId)&&(identical(other.juz, juz) || other.juz == juz)&&(identical(other.page, page) || other.page == page)&&(identical(other.surahNumber, surahNumber) || other.surahNumber == surahNumber)&&(identical(other.numberInSurah, numberInSurah) || other.numberInSurah == numberInSurah)&&(identical(other.text, text) || other.text == text)&&(identical(other.textPlain, textPlain) || other.textPlain == textPlain)&&(identical(other.uthmaniText, uthmaniText) || other.uthmaniText == uthmaniText)&&(identical(other.manzil, manzil) || other.manzil == manzil)&&(identical(other.ruku, ruku) || other.ruku == ruku)&&(identical(other.hizbQuarter, hizbQuarter) || other.hizbQuarter == hizbQuarter)&&(identical(other.sajda, sajda) || other.sajda == sajda)&&(identical(other.pageInSurah, pageInSurah) || other.pageInSurah == pageInSurah));
+  final _this = this as Ayah;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Ayah&&(identical(other.ayahId, _this.ayahId) || other.ayahId == _this.ayahId)&&(identical(other.juz, _this.juz) || other.juz == _this.juz)&&(identical(other.page, _this.page) || other.page == _this.page)&&(identical(other.surahNumber, _this.surahNumber) || other.surahNumber == _this.surahNumber)&&(identical(other.numberInSurah, _this.numberInSurah) || other.numberInSurah == _this.numberInSurah)&&(identical(other.text, _this.text) || other.text == _this.text)&&(identical(other.textPlain, _this.textPlain) || other.textPlain == _this.textPlain)&&(identical(other.uthmaniText, _this.uthmaniText) || other.uthmaniText == _this.uthmaniText)&&(identical(other.manzil, _this.manzil) || other.manzil == _this.manzil)&&(identical(other.ruku, _this.ruku) || other.ruku == _this.ruku)&&(identical(other.hizbQuarter, _this.hizbQuarter) || other.hizbQuarter == _this.hizbQuarter)&&(identical(other.sajda, _this.sajda) || other.sajda == _this.sajda)&&(identical(other.pageInSurah, _this.pageInSurah) || other.pageInSurah == _this.pageInSurah));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,ayahId,juz,page,surahNumber,numberInSurah,text,textPlain,uthmaniText,manzil,ruku,hizbQuarter,sajda,pageInSurah);
+int get hashCode {
+  final _this = this as Ayah;
+  return Object.hash(runtimeType,_this.ayahId,_this.juz,_this.page,_this.surahNumber,_this.numberInSurah,_this.text,_this.textPlain,_this.uthmaniText,_this.manzil,_this.ruku,_this.hizbQuarter,_this.sajda,_this.pageInSurah);
+}
 
 @override
 String toString() {
-  return 'Ayah(ayahId: $ayahId, juz: $juz, page: $page, surahNumber: $surahNumber, numberInSurah: $numberInSurah, text: $text, textPlain: $textPlain, uthmaniText: $uthmaniText, manzil: $manzil, ruku: $ruku, hizbQuarter: $hizbQuarter, sajda: $sajda, pageInSurah: $pageInSurah)';
+  final _this = this as Ayah;
+  return 'Ayah(ayahId: ${_this.ayahId}, juz: ${_this.juz}, page: ${_this.page}, surahNumber: ${_this.surahNumber}, numberInSurah: ${_this.numberInSurah}, text: ${_this.text}, textPlain: ${_this.textPlain}, uthmaniText: ${_this.uthmaniText}, manzil: ${_this.manzil}, ruku: ${_this.ruku}, hizbQuarter: ${_this.hizbQuarter}, sajda: ${_this.sajda}, pageInSurah: ${_this.pageInSurah})';
 }
 
 
@@ -109,7 +115,7 @@ class _$AyahCopyWithImpl<$Res>
 /// Create a copy of Ayah
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? ayahId = null,Object? juz = null,Object? page = null,Object? surahNumber = null,Object? numberInSurah = null,Object? text = null,Object? textPlain = freezed,Object? uthmaniText = freezed,Object? manzil = freezed,Object? ruku = freezed,Object? hizbQuarter = freezed,Object? sajda = freezed,Object? pageInSurah = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(Ayah(
 ayahId: null == ayahId ? _self.ayahId : ayahId // ignore: cast_nullable_to_non_nullable
 as int,juz: null == juz ? _self.juz : juz // ignore: cast_nullable_to_non_nullable
 as int,page: null == page ? _self.page : page // ignore: cast_nullable_to_non_nullable
@@ -337,16 +343,18 @@ _$AyahCopyWith<_Ayah> get copyWith => __$AyahCopyWithImpl<_Ayah>(this, _$identit
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Ayah&&(identical(other.ayahId, ayahId) || other.ayahId == ayahId)&&(identical(other.juz, juz) || other.juz == juz)&&(identical(other.page, page) || other.page == page)&&(identical(other.surahNumber, surahNumber) || other.surahNumber == surahNumber)&&(identical(other.numberInSurah, numberInSurah) || other.numberInSurah == numberInSurah)&&(identical(other.text, text) || other.text == text)&&(identical(other.textPlain, textPlain) || other.textPlain == textPlain)&&(identical(other.uthmaniText, uthmaniText) || other.uthmaniText == uthmaniText)&&(identical(other.manzil, manzil) || other.manzil == manzil)&&(identical(other.ruku, ruku) || other.ruku == ruku)&&(identical(other.hizbQuarter, hizbQuarter) || other.hizbQuarter == hizbQuarter)&&(identical(other.sajda, sajda) || other.sajda == sajda)&&(identical(other.pageInSurah, pageInSurah) || other.pageInSurah == pageInSurah));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Ayah&&(identical(other.ayahId, ayahId) || other.ayahId == ayahId)&&(identical(other.juz, juz) || other.juz == juz)&&(identical(other.page, page) || other.page == page)&&(identical(other.surahNumber, surahNumber) || other.surahNumber == surahNumber)&&(identical(other.numberInSurah, numberInSurah) || other.numberInSurah == numberInSurah)&&(identical(other.text, text) || other.text == text)&&(identical(other.textPlain, textPlain) || other.textPlain == textPlain)&&(identical(other.uthmaniText, uthmaniText) || other.uthmaniText == uthmaniText)&&(identical(other.manzil, manzil) || other.manzil == manzil)&&(identical(other.ruku, ruku) || other.ruku == ruku)&&(identical(other.hizbQuarter, hizbQuarter) || other.hizbQuarter == hizbQuarter)&&(identical(other.sajda, sajda) || other.sajda == sajda)&&(identical(other.pageInSurah, pageInSurah) || other.pageInSurah == pageInSurah));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,ayahId,juz,page,surahNumber,numberInSurah,text,textPlain,uthmaniText,manzil,ruku,hizbQuarter,sajda,pageInSurah);
+int get hashCode {
+    return Object.hash(runtimeType,ayahId,juz,page,surahNumber,numberInSurah,text,textPlain,uthmaniText,manzil,ruku,hizbQuarter,sajda,pageInSurah);
+}
 
 @override
 String toString() {
-  return 'Ayah(ayahId: $ayahId, juz: $juz, page: $page, surahNumber: $surahNumber, numberInSurah: $numberInSurah, text: $text, textPlain: $textPlain, uthmaniText: $uthmaniText, manzil: $manzil, ruku: $ruku, hizbQuarter: $hizbQuarter, sajda: $sajda, pageInSurah: $pageInSurah)';
+    return 'Ayah(ayahId: $ayahId, juz: $juz, page: $page, surahNumber: $surahNumber, numberInSurah: $numberInSurah, text: $text, textPlain: $textPlain, uthmaniText: $uthmaniText, manzil: $manzil, ruku: $ruku, hizbQuarter: $hizbQuarter, sajda: $sajda, pageInSurah: $pageInSurah)';
 }
 
 

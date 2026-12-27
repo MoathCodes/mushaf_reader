@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:hive_ce_flutter/adapters.dart';
-import 'package:mushaf_reader/src/data/hive/hive_registrar.g.dart';
+import 'package:mushaf_reader/src/data/hive/hive_adapters.dart';
 import 'package:mushaf_reader/src/data/models/ayah.dart';
 import 'package:mushaf_reader/src/data/models/hizb.dart';
 import 'package:mushaf_reader/src/data/models/juz.dart';
@@ -24,7 +24,7 @@ import 'package:path_provider/path_provider.dart';
 /// ## Usage
 ///
 /// Prefer initializing via [MushafReaderLibrary.ensureInitialized] so apps can
-/// pass a [subDirectory]. Direct use:
+/// pass an application-specific [storageDirectory]. Direct use:
 ///
 /// ```dart
 /// final manager = HiveBoxManager.acquire();
@@ -36,8 +36,8 @@ import 'package:path_provider/path_provider.dart';
 /// manager.dispose();
 /// ```
 ///
-/// [subDirectory] is fixed on the first successful [init] call. Later calls with
-/// a different value throw [StateError].
+/// [storageDirectory] is fixed on the first successful [init] call. Later
+/// calls with a different value throw [StateError].
 class HiveBoxManager {
   /// Singleton instance.
   static HiveBoxManager? _instance;
@@ -51,8 +51,8 @@ class HiveBoxManager {
   /// Whether [init] has completed successfully.
   bool _initialized = false;
 
-  /// [subDirectory] passed to the first successful [init], if any.
-  String? _configuredSubDirectory;
+  /// [storageDirectory] passed to the first successful [init], if any.
+  String? _configuredStoragePath;
 
   /// The directory where Hive stores its boxes.
   late String _hivePath;
@@ -77,8 +77,11 @@ class HiveBoxManager {
   /// Whether boxes have been opened via [init].
   bool get isInitialized => _initialized;
 
-  /// [subDirectory] from the first successful [init], if any.
-  String? get configuredSubDirectory => _configuredSubDirectory;
+  /// Whether the final owner released this manager during initialization.
+  bool _disposeRequested = false;
+
+  /// [storageDirectory] from the first successful [init], if any.
+  String? get configuredStoragePath => _configuredStoragePath;
 
   /// Current reference count (for tests).
   @visibleForTesting
@@ -93,8 +96,10 @@ class HiveBoxManager {
   ///
   /// Pair each [acquire] with [dispose] on the returned instance.
   static HiveBoxManager acquire() {
+    final manager = instance;
     _refCount++;
-    return instance;
+    manager._disposeRequested = false;
+    return manager;
   }
 
   /// Returns the singleton without changing [refCount].
@@ -127,7 +132,11 @@ class HiveBoxManager {
     _searchIndexOpenCompleter = Completer<Box<String>>();
 
     try {
-      _searchIndexBox = await Hive.openBox<String>('search_index');
+      _searchIndexBox = await _openComplete(
+        'search_index',
+        6236,
+        () => Hive.openBox<String>('search_index', path: _hivePath),
+      );
       _searchIndexOpenCompleter!.complete(_searchIndexBox!);
       return _searchIndexBox!;
     } catch (e, st) {
@@ -172,6 +181,10 @@ class HiveBoxManager {
 
   /// Forcefully closes all boxes.
   void closeAll() {
+    if (_initCompleter != null && !_initialized) {
+      _disposeRequested = true;
+      return;
+    }
     _closeAndReset();
   }
 
@@ -184,6 +197,10 @@ class HiveBoxManager {
     _refCount--;
 
     if (_refCount <= 0) {
+      if (_initCompleter != null && !_initialized) {
+        _disposeRequested = true;
+        return;
+      }
       _closeAndReset();
     }
   }
@@ -204,77 +221,118 @@ class HiveBoxManager {
   /// This copies the pre-populated boxes from assets on first run,
   /// registers adapters, and opens all required boxes.
   ///
-  /// [subDirectory] - Optional subdirectory within the app documents folder
-  /// where Hive boxes should be stored. If provided, boxes will be stored at
-  /// `documents/<subDirectory>/` instead of directly in `documents/`.
-  /// This is useful for organizing app data in an app-specific folder.
+  /// [storageDirectory] - Directory where these Hive boxes are stored. When
+  /// omitted, boxes use `<application-support>/mushaf_reader/`.
   ///
-  /// [subDirectory] is only applied on the first successful init. Subsequent
-  /// calls must pass the same value (or both omit it) or a [StateError] is
-  /// thrown.
+  /// [storageDirectory] is only applied on the first successful init.
+  /// Subsequent calls must pass the same value (or both omit it) or a
+  /// [StateError] is thrown.
   ///
   /// Safe to call multiple times concurrently — all callers await the same
   /// initialization future.
-  Future<void> init({String? subDirectory}) async {
+  Future<void> init({Directory? storageDirectory}) async {
+    final requestedPath = storageDirectory?.absolute.path;
     if (_initialized) {
-      _assertMatchingSubDirectory(subDirectory);
+      _assertMatchingStoragePath(requestedPath);
       return;
     }
     if (_initCompleter != null) {
-      _assertMatchingSubDirectory(subDirectory);
+      _assertMatchingStoragePath(requestedPath);
       return _initCompleter!.future;
     }
 
-    _assertMatchingSubDirectory(subDirectory);
-    _configuredSubDirectory = subDirectory;
-    _initCompleter = Completer<void>();
+    _assertMatchingStoragePath(requestedPath);
+    _configuredStoragePath = requestedPath;
+    final initCompleter = Completer<void>();
+    _initCompleter = initCompleter;
+    // The initiating caller receives the rethrow below. Observe the shared
+    // future even when no concurrent caller awaits it, without changing the
+    // error delivered to callers that do await that original future.
+    initCompleter.future.ignore();
 
     try {
-      // Initialize Hive with Flutter's application documents directory
-      final appDir = await getApplicationDocumentsDirectory();
-      _hivePath = subDirectory != null
-          ? p.join(appDir.path, subDirectory)
-          : appDir.path;
+      // Keep package boxes independent of the host's global Hive directory.
+      final appDir =
+          storageDirectory ??
+          Directory(
+            p.join(
+              (await getApplicationSupportDirectory()).path,
+              'mushaf_reader',
+            ),
+          );
+      _hivePath = appDir.absolute.path;
 
       // Ensure the directory exists
       await Directory(_hivePath).create(recursive: true);
 
-      Hive.init(_hivePath);
-
       // Register all adapters
-      Hive.registerAdapters();
+      void registerIfAbsent<T>(TypeAdapter<T> adapter) {
+        if (!Hive.isAdapterRegistered(adapter.typeId)) {
+          Hive.registerAdapter<T>(adapter);
+        }
+      }
+
+      registerIfAbsent(AyahAdapter());
+      registerIfAbsent(HizbAdapter());
+      registerIfAbsent(JuzAdapter());
+      registerIfAbsent(PageLayoutsAdapter());
+      registerIfAbsent(RevelationTypeAdapter());
+      registerIfAbsent(SurahAdapter());
 
       // Copy pre-populated boxes from assets if needed
       await _copyBoxesFromAssets();
 
       // Open core boxes (search_index opens on demand via [ensureSearchIndexBoxOpen])
-      _surahsBox = await Hive.openBox<Surah>('surahs');
-      _ayahsBox = await Hive.openLazyBox<Ayah>('ayahs');
-      _juzsBox = await Hive.openBox<Juz>('juzs');
-      _hizbsBox = await Hive.openBox<Hizb>('hizbs');
-      _pageLayoutsBox = await Hive.openBox<PageLayouts>('pagelayouts');
-      _metadataBox = await Hive.openBox<String>('metadata');
+      _surahsBox = await _openComplete(
+        'surahs',
+        114,
+        () => Hive.openBox<Surah>('surahs', path: _hivePath),
+      );
+      _ayahsBox = await _openComplete(
+        'ayahs',
+        6236,
+        () => Hive.openLazyBox<Ayah>('ayahs', path: _hivePath),
+      );
+      _juzsBox = await _openComplete(
+        'juzs',
+        30,
+        () => Hive.openBox<Juz>('juzs', path: _hivePath),
+      );
+      _hizbsBox = await _openComplete(
+        'hizbs',
+        60,
+        () => Hive.openBox<Hizb>('hizbs', path: _hivePath),
+      );
+      _pageLayoutsBox = await _openComplete(
+        'pagelayouts',
+        6236,
+        () => Hive.openBox<PageLayouts>('pagelayouts', path: _hivePath),
+      );
+      _metadataBox = await Hive.openBox<String>('metadata', path: _hivePath);
 
       _buildLayoutsByPageIndex();
 
       _initialized = true;
-      _initCompleter!.complete();
+      initCompleter.complete();
+      if (_disposeRequested) _closeAndReset();
     } catch (e, st) {
-      _configuredSubDirectory = null;
-      _initCompleter!.completeError(e, st);
-      _initCompleter = null;
+      _configuredStoragePath = null;
+      if (!initCompleter.isCompleted) {
+        initCompleter.completeError(e, st);
+      }
+      _closeAndReset();
       rethrow;
     }
   }
 
-  void _assertMatchingSubDirectory(String? subDirectory) {
+  void _assertMatchingStoragePath(String? storagePath) {
     if (!_initialized && _initCompleter == null) return;
-    if (subDirectory == _configuredSubDirectory) return;
+    if (storagePath == _configuredStoragePath) return;
     throw StateError(
       'HiveBoxManager already initialized with '
-      'subDirectory=${_configuredSubDirectory == null ? 'null' : '"$_configuredSubDirectory"'}; '
+      'storageDirectory=${_configuredStoragePath == null ? 'null' : '"$_configuredStoragePath"'}; '
       'cannot re-init with '
-      'subDirectory=${subDirectory == null ? 'null' : '"$subDirectory"'}',
+      'storageDirectory=${storagePath == null ? 'null' : '"$storagePath"'}',
     );
   }
 
@@ -308,8 +366,9 @@ class HiveBoxManager {
     _layoutsByPage.clear();
 
     _initialized = false;
-    _configuredSubDirectory = null;
+    _configuredStoragePath = null;
     _initCompleter = null;
+    _disposeRequested = false;
     _instance = null;
     _refCount = 0;
   }
@@ -355,9 +414,9 @@ class HiveBoxManager {
     Map<String, dynamic> localManifest = {};
     if (localManifestFile.existsSync()) {
       try {
-        localManifest =
-            json.decode(localManifestFile.readAsStringSync())
-                as Map<String, dynamic>;
+        localManifest = json.decode(
+          localManifestFile.readAsStringSync(),
+        ) as Map<String, dynamic>;
       } catch (_) {
         // Corrupted manifest, will re-copy all
       }
@@ -371,7 +430,9 @@ class HiveBoxManager {
       final localHash = localManifest[hiveFile];
 
       if (assetHash == null) continue;
-      if (assetHash == localHash) continue;
+      if (assetHash == localHash &&
+          File(p.join(_hivePath, hiveFile)).existsSync())
+        continue;
 
       debugPrint('$hiveFile changed, copying...');
       await _copyBoxFromAssets(name);
@@ -382,6 +443,33 @@ class HiveBoxManager {
     if (needsUpdate || !localManifestFile.existsSync()) {
       await localManifestFile.writeAsString(json.encode(localManifest));
     }
+  }
+
+  /// Opens a bundled box and restores it from assets unless it holds all
+  /// [length] records.
+  ///
+  /// Hive answers a damaged file by dropping everything after the damage and
+  /// opening what is left, which would silently show a Quran with missing
+  /// verses.
+  Future<B> _openComplete<B extends BoxBase<dynamic>>(
+    String name,
+    int length,
+    Future<B> Function() open,
+  ) async {
+    try {
+      final box = await open();
+      if (box.length == length || kIsWeb) return box;
+      debugPrint('$name.hive holds ${box.length} of $length, restoring it');
+      await box.close();
+    } on Object catch (error) {
+      debugPrint('$name.hive could not be opened, restoring it: $error');
+    }
+    await _copyBoxFromAssets(name);
+    final box = await open();
+    if (box.length == length) return box;
+    final found = box.length;
+    await box.close();
+    throw StateError('$name.hive holds $found of $length records');
   }
 
   /// Copies a single box file from assets.
@@ -400,9 +488,7 @@ class HiveBoxManager {
     } catch (e, st) {
       final message = 'Failed to copy $boxName.hive from assets: $e';
       debugPrint('HiveBoxManager: $message');
-      if (kDebugMode) {
-        Error.throwWithStackTrace(StateError(message), st);
-      }
+      Error.throwWithStackTrace(StateError(message), st);
     }
   }
 
