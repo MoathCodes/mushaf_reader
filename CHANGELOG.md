@@ -1,3 +1,10 @@
+## 0.4.1
+
+* A reader that is shown again, or that changes between one and two pages,
+  starts on the page the user is reading. It started on the page the controller
+  was created with. After a change to two pages it could stay on the last pages
+  of the Quran and report those as settled.
+
 ## 0.4.0
 
 [MIGRATION.md](https://github.com/MoathCodes/mushaf_reader/blob/main/MIGRATION.md)

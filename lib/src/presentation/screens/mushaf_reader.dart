@@ -407,7 +407,7 @@ class _MushafReaderState extends State<MushafReader> {
           builder: (context, _) {
             final style = _styleWithSessionBoost();
             return PageView.builder(
-              key: ObjectKey(_controller),
+              key: ValueKey((_controller, widget.pagesPerViewport)),
               controller: _controller.pageController,
               reverse: widget.reverse,
               clipBehavior: widget.clipBehavior,
