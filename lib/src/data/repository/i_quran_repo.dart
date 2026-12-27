@@ -3,61 +3,21 @@ import 'package:mushaf_reader/src/data/models/hizb.dart';
 import 'package:mushaf_reader/src/data/models/juz.dart';
 import 'package:mushaf_reader/src/data/models/quran_page.dart';
 import 'package:mushaf_reader/src/data/models/surah.dart';
+import 'package:mushaf_reader/src/data/repository/bundled_quran_repository.dart';
 
-/// Abstract interface for Quran data access.
+/// Where the reader gets its Quran data.
 ///
-/// This interface defines the contract for retrieving Quran data,
-/// allowing for different implementations (e.g., Hive, JSON, network).
+/// The package uses [BundledQuranRepository] unless you pass your own. Write
+/// your own to serve another data source; the widgets and the controller only
+/// use this interface.
 ///
-/// The default implementation is [HiveQuranRepository] which uses
-/// pre-populated Hive boxes for efficient data access.
-///
-/// ## Lifecycle
-///
-/// 1. Call [ensureReady] before any data access to initialize the repository
-/// 2. Use the data access methods as needed
-/// 3. Call [dispose] when done to release resources
-///
-/// ## Example
-///
-/// ```dart
-/// class MyQuranRepository implements IQuranRepository {
-///   @override
-///   Future<void> ensureReady() async {
-///     // Initialize database connection
-///   }
-///
-///   @override
-///   Future<QuranPage> getPage(int page) async {
-///     // Fetch and return page data
-///   }
-///
-///   // ... implement other methods
-/// }
-/// ```
-///
-/// See also:
-/// - [HiveQuranRepository], the Hive-based implementation
-/// - [MushafReaderController], which uses this interface
+/// A repository belongs to whoever creates it. Controllers and widgets use the
+/// one you pass but never close it, so several of them can share one.
 abstract class IQuranRepository {
-  /// Releases resources held by the repository.
+  /// Loads what the synchronous getters need. Every other method waits for it.
   ///
-  /// Call this method when the repository is no longer needed to
-  /// close database connections and clear caches.
-  void dispose();
-
-  /// Ensures the repository is initialized and ready for data access.
-  ///
-  /// This method must be called before any other data access methods.
-  /// It handles:
-  /// - Database initialization and connection
-  /// - Asset copying (for native platforms)
-  /// - Cache pre-population
-  ///
-  /// This method is idempotent - calling it multiple times is safe
-  /// and subsequent calls will return immediately if already initialized.
-  ///
-  /// Throws a [StateError] if initialization fails.
+  /// Safe to call many times, also at the same time. After a failure the next
+  /// call must try again.
   Future<void> ensureReady();
 
   /// Retrieves all 114 Surahs.
@@ -169,19 +129,14 @@ abstract class IQuranRepository {
   ///
   /// Returns a [QuranPage] containing:
   /// - The concatenated glyph text
-  /// - Line layout information
   /// - Surah blocks with Ayah fragments
   /// - Juz number
   Future<QuranPage> getPage(int page);
 
-  /// Returns a fully built page from the in-memory LRU cache, if present.
+  /// Returns a page that is available without waiting, or `null`.
   ///
-  /// Does not load from storage. Call [ensureReady] first.
+  /// The bundled repository can answer for every page once it is ready.
   QuranPage? peekCachedPage(int page);
-
-  // ============================================================
-  // Sync methods for cached data access
-  // ============================================================
 
   /// Gets the page number for a specific Ayah.
   ///
@@ -224,7 +179,8 @@ abstract class IQuranRepository {
   /// [surahNumber] - Optional filter to search within a specific Surah.
   /// [maxResults] - Maximum number of results to return (default: 100).
   ///
-  /// Returns a list of matching [Ayah] objects sorted by ayah ID.
+  /// Returns a list of matching [Ayah] objects sorted by ayah ID. Their glyph
+  /// text keeps the line breaks of the page.
   ///
   /// Example:
   /// ```dart
@@ -240,10 +196,8 @@ abstract class IQuranRepository {
     int maxResults = 100,
   });
 
-  /// Opens the pre-normalized ayah search box (~842 KB into RAM once opened).
+  /// Prepares search, so the first [searchAyahs] answers sooner.
   ///
-  /// Optional — call when opening search UI so the first [searchAyahs] query
-  /// skips box open latency. If omitted, the box opens lazily on first search.
-  /// No-op after the box is open; safe to call multiple times.
+  /// Optional. Call it when a search screen opens.
   Future<void> warmUpSearchIndex();
 }

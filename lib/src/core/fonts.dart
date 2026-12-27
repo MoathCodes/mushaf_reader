@@ -21,7 +21,7 @@ class MushafBaseFontSizes {
   static const double ayah = 28.0;
 
   /// Base font size for Basmalah, Surah names, and Juz markers.
-  static const double basmalah = 21.0;
+  static const double basmalah = 18.0;
 
   /// Base font size for page numbers.
   static const double pageNumber = 20.0;
@@ -41,8 +41,8 @@ class MushafBaseFontSizes {
 /// achieved with standard Unicode text rendering. Each page font
 /// contains pre-positioned glyphs that replicate the original print layout.
 ///
-/// QCF4 font files are proprietary freeware from the King Fahd Complex —
-/// not covered by the package MIT license. See README for details.
+/// The font files are not covered by the package's MIT license. See
+/// `FONTS.md`.
 ///
 /// ## Usage
 ///
@@ -171,7 +171,7 @@ class MushafFonts {
 /// // For Basmalah, Surah names, Juz markers (shared font)
 /// final basmalahStyle = MushafTextStyleMerger.mergeBasmalahStyle(
 ///   userStyle: TextStyle(color: Colors.green),
-///   baseSize: 21.0,
+///   baseSize: 18.0,
 ///   scaleFactor: 1.0,
 /// );
 /// ```
@@ -249,7 +249,7 @@ class MushafTextStyleMerger {
   ///
   /// [userStyle] - Optional user-provided TextStyle with customizations.
   /// [modifier] - Optional function to modify the resolved style.
-  /// [baseSize] - Base font size before scaling (default: 21.0).
+  /// [baseSize] - Base font size before scaling (default: 18.0).
   /// [scaleFactor] - Scale multiplier to apply to the font size (default: 1.0).
   ///
   /// Returns a [TextStyle] with the QCF4_BSML font and user customizations.

@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:mushaf_reader/src/core/arabic_ordinals.dart';
 
 part 'juz.freezed.dart';
 
@@ -61,6 +62,12 @@ abstract class Juz with _$Juz {
   }) = _Juz;
 
   const Juz._();
+
+  /// The name in Arabic, such as `الجزء الأول`.
+  String get nameArabic => 'الجزء ${arabicOrdinal(number)}';
+
+  /// The name in English, such as `Juz 1`.
+  String get nameEnglish => 'Juz $number';
 
   /// Returns the QCF4 glyph text for the Juz marker.
   ///

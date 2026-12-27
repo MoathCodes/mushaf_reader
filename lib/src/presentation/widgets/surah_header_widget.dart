@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:mushaf_reader/mushaf_reader.dart';
 import 'package:mushaf_reader/src/core/fonts.dart';
-import 'package:mushaf_reader/src/data/repository/hive_quran_repo.dart';
+import 'package:mushaf_reader/src/core/mushaf_constants.dart';
+import 'package:mushaf_reader/src/data/models/mushaf_style.dart'
+    show StyleModifier;
+import 'package:mushaf_reader/src/data/models/surah.dart';
+import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
+import 'package:mushaf_reader/src/presentation/quran_data_builder.dart';
+import 'package:mushaf_reader/src/presentation/widgets/surah_name_widget.dart';
 import 'package:vector_graphics/vector_graphics.dart';
 
 /// A decorative banner widget displaying a Surah name.
@@ -40,7 +45,7 @@ import 'package:vector_graphics/vector_graphics.dart';
 /// See also:
 /// - [SurahNameWidget], used internally for the text
 /// - [MushafFonts.basmalahFamily], the font used for Surah names
-class SurahHeaderWidget extends StatefulWidget {
+class SurahHeaderWidget extends StatelessWidget {
   /// The Surah data to display.
   ///
   /// If provided, the widget renders directly.
@@ -113,7 +118,7 @@ class SurahHeaderWidget extends StatefulWidget {
 
   const SurahHeaderWidget({
     super.key,
-    required Surah surahData,
+    required Surah this._surahData,
     this.fontSize,
     this.textStyle,
     this.styleModifier,
@@ -125,8 +130,7 @@ class SurahHeaderWidget extends StatefulWidget {
     this.customHeaderImageDark,
     @Deprecated('Use customHeaderImageLight instead.') this.customHeaderImage,
     this.repository,
-  }) : _surahData = surahData,
-       _surahNumber = null;
+  }) : _surahNumber = null;
 
   const SurahHeaderWidget.fromSurahNumber(
     int surahNumber, {
@@ -146,150 +150,77 @@ class SurahHeaderWidget extends StatefulWidget {
        _surahNumber = surahNumber;
 
   @override
-  State<SurahHeaderWidget> createState() => _SurahHeaderWidgetState();
-}
-
-class _SurahHeaderWidgetState extends State<SurahHeaderWidget> {
-  Future<Surah?>? _future;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget._surahData == null && widget._surahNumber != null) {
-      _loadFuture();
-    }
-  }
-
-  @override
-  void didUpdateWidget(SurahHeaderWidget oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget._surahNumber != oldWidget._surahNumber) {
-      _loadFuture();
-    }
-  }
-
-  void _loadFuture() {
-    _future = (widget.repository ?? HiveQuranRepository.instance).getSurah(
-      widget._surahNumber!,
-    );
-  }
-
-  bool _resolveIsDark(BuildContext context) {
-    return widget.isDark ?? Theme.of(context).brightness == Brightness.dark;
-  }
-
-  String? _resolveLightOverride() {
-    return widget.customHeaderImageLight ?? widget.customHeaderImage;
-  }
-
-  String _resolveAssetPath(bool useDark) {
-    if (useDark) {
-      return widget.customHeaderImageDark ??
-          MushafConstants.surahHeaderDarkAsset;
-    }
-    return _resolveLightOverride() ?? MushafConstants.surahHeaderLightAsset;
-  }
-
-  bool _isPackageAsset(String assetPath) {
-    return assetPath == MushafConstants.surahHeaderLightAsset ||
-        assetPath == MushafConstants.surahHeaderDarkAsset;
-  }
-
-  bool _isCompiledSvgAsset(String assetPath) {
-    return assetPath.toLowerCase().endsWith('.svg.vec');
-  }
-
-  bool _isSvgAsset(String assetPath) {
-    return assetPath.toLowerCase().endsWith('.svg');
-  }
-
-  Widget _buildBannerImage(BuildContext context) {
-    final useDark = _resolveIsDark(context);
-    final assetPath = _resolveAssetPath(useDark);
-    final isPackageAsset = _isPackageAsset(assetPath);
-    final bannerKey = ValueKey('surah-header-$assetPath');
-
-    if (_isCompiledSvgAsset(assetPath)) {
-      return SvgPicture(
-        AssetBytesLoader(
-          assetPath,
-          packageName: isPackageAsset ? packageName : null,
-        ),
-        key: bannerKey,
-        width: widget.width,
-        fit: BoxFit.contain,
-      );
-    }
-
-    if (_isSvgAsset(assetPath)) {
-      return SvgPicture.asset(
-        assetPath,
-        key: bannerKey,
-        package: isPackageAsset ? packageName : null,
-        width: widget.width,
-        fit: BoxFit.contain,
-      );
-    }
-
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    final cacheWidth = (widget.width * dpr).round().clamp(1, 4096);
-
-    return Image.asset(
-      assetPath,
-      key: bannerKey,
-      package: isPackageAsset ? packageName : null,
-      width: widget.width,
-      fit: BoxFit.contain,
-      cacheWidth: cacheWidth,
-    );
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final bannerImage = _buildBannerImage(context);
+    final useDark = isDark ?? Theme.of(context).brightness == Brightness.dark;
+    final custom = useDark
+        ? customHeaderImageDark
+        : customHeaderImageLight ?? customHeaderImage;
+    final banner = _banner(
+      context,
+      custom ??
+          (useDark
+              ? MushafConstants.surahHeaderDarkAsset
+              : MushafConstants.surahHeaderLightAsset),
+      package: custom == null ? packageName : null,
+    );
+    if (_surahData != null) return _header(banner, _surahData);
+    return QuranDataBuilder<Surah>(
+      request: _surahNumber!,
+      repository: repository,
+      peek: (repository) => repository.getSurahSync(_surahNumber),
+      load: (repository) => repository.getSurah(_surahNumber),
+      loading: banner,
+      builder: (context, surah) => _header(banner, surah),
+    );
+  }
 
-    final effectiveFontSize = widget.fontSize ?? 25.0;
-
-    // If we have surah data, render directly
-    if (widget._surahData != null) {
-      return _buildStack(bannerImage, effectiveFontSize, widget._surahData!);
+  Widget _banner(BuildContext context, String asset, {String? package}) {
+    final key = ValueKey('surah-header-$asset');
+    final path = asset.toLowerCase();
+    if (path.endsWith('.svg.vec') || path.endsWith('.svg')) {
+      return SvgPicture(
+        path.endsWith('.vec')
+            ? AssetBytesLoader(asset, packageName: package)
+            : SvgAssetLoader(asset, packageName: package),
+        key: key,
+        width: width,
+        excludeFromSemantics: true,
+      );
     }
-
-    // Otherwise, load asynchronously
-    return FutureBuilder<Surah?>(
-      future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting ||
-            !snapshot.hasData ||
-            snapshot.data == null) {
-          // Show just the banner while loading
-          return bannerImage;
-        }
-        return _buildStack(bannerImage, effectiveFontSize, snapshot.data!);
-      },
+    return Image.asset(
+      asset,
+      key: key,
+      package: package,
+      width: width,
+      fit: BoxFit.contain,
+      cacheWidth: (width * MediaQuery.devicePixelRatioOf(context))
+          .round()
+          .clamp(1, 4096),
+      excludeFromSemantics: true,
     );
   }
 
-  Widget _buildStack(
-    Widget bannerImage,
-    double effectiveFontSize,
-    Surah surahData,
-  ) {
-    return GestureDetector(
-      onTap: () => widget.onTap?.call(surahData.number),
-      onLongPress: () => widget.onLongPress?.call(surahData.number),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          bannerImage,
-          SurahNameWidget(
-            surahData: surahData,
-            fontSize: effectiveFontSize,
-            textStyle: widget.textStyle,
-            styleModifier: widget.styleModifier,
-          ),
-        ],
+  Widget _header(Widget banner, Surah surah) => MergeSemantics(
+    child: Semantics(
+      header: true,
+      child: GestureDetector(
+        onTap: onTap == null ? null : () => onTap!(surah.number),
+        onLongPress: onLongPress == null
+            ? null
+            : () => onLongPress!(surah.number),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            banner,
+            SurahNameWidget(
+              surahData: surah,
+              fontSize: fontSize ?? 25,
+              textStyle: textStyle,
+              styleModifier: styleModifier,
+            ),
+          ],
+        ),
       ),
-    );
-  }
+    ),
+  );
 }

@@ -1,100 +1,44 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:mushaf_reader/mushaf_reader.dart';
-import 'package:mushaf_reader/src/data/repository/hive_quran_repo.dart';
+import 'package:flutter/widgets.dart';
+import 'package:mushaf_reader/src/core/mushaf_constants.dart';
+import 'package:mushaf_reader/src/core/mushaf_page_range_layout.dart';
+import 'package:mushaf_reader/src/data/models/ayah.dart';
+import 'package:mushaf_reader/src/data/models/ayah_reference.dart';
+import 'package:mushaf_reader/src/data/models/hizb.dart';
+import 'package:mushaf_reader/src/data/models/juz.dart';
+import 'package:mushaf_reader/src/data/models/mushaf_page_info.dart';
+import 'package:mushaf_reader/src/data/models/mushaf_style.dart';
+import 'package:mushaf_reader/src/data/models/quran_page.dart';
+import 'package:mushaf_reader/src/data/models/surah.dart';
+import 'package:mushaf_reader/src/data/repository/bundled_quran_repository.dart';
 import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
 import 'package:mushaf_reader/src/logic/mushaf_reader_listenables.dart';
+import 'package:mushaf_reader/src/logic/quran_search.dart' as quran_search;
 
-/// The unified controller for the Mushaf reader.
-///
-/// This controller provides everything needed to build a Quran reader:
-/// - **Navigation**: Jump to pages, surahs, ayahs, or juzs
-/// - **Selection**: Highlight and select ayahs
-/// - **Data Access**: Fetch pages, surahs, ayahs, and juzs
-/// - **Page State**: Track current page and get page info
-///
-/// ## Narrow listenables
-///
-/// Prefer [selection] and [page] with [ListenableBuilder] instead of listening
-/// to the whole controller when only one concern changes:
+/// Moves the reader, highlights verses and answers questions about the Quran.
 ///
 /// ```dart
-/// ListenableBuilder(
-///   listenable: controller.page,
-///   builder: (context, _) => Text('Page ${controller.currentPage}'),
-/// );
+/// final controller = MushafReaderController(initialPage: 50);
+///
+/// controller.nextPage(animate: true);
+/// await controller.jumpToAyah(262, select: true);
+/// final results = await controller.search('البقرة ٢٥٥');
 /// ```
 ///
-/// See also:
-/// - [MushafSelectionListenable], [MushafPageListenable]
-/// - [MushafReader], the convenience widget that uses this controller
-/// - [MushafPage], the single-page widget
+/// Call [dispose] when you are done. It leaves a `pageController` or
+/// `repository` that you passed in open, because they are yours.
+///
+/// Listen to [page] or [selection] when only one of them matters, and to the
+/// controller itself for everything.
 class MushafReaderController implements Listenable {
-  /// The underlying repository for data access.
-  final IQuranRepository _repo;
-
-  /// The PageController for the PageView.
+  /// Creates a controller that opens on [initialPage].
   ///
-  /// If not provided, one is created and owned by this controller.
-  PageController? _pageController;
-
-  /// Whether this controller owns the PageController.
-  final bool _ownsPageController;
-
-  /// Whether to require [MushafReaderLibrary.ensureInitialized] before init.
-  final bool _checkLibraryInit;
-
-  /// The initial page to display (1-604).
-  final int initialPage;
-
-  /// Selection-only notifications.
-  final MushafSelectionNotifier selection = MushafSelectionNotifier();
-
-  /// Page navigation and metadata notifications.
-  final MushafPageNotifier page = MushafPageNotifier();
-
-  /// Session reading-boost override for desktop zoom (Ctrl/⌘+scroll, pinch).
+  /// [pagesPerViewport] is 1, or 2 for facing pages. [repository] replaces the
+  /// Quran data that ships with the package.
   ///
-  /// `null` means use [MushafStyle.scale.readingBoost] from the widget style.
-  /// Clamped to the active [MushafScale] min/max when nudged.
-  final ValueNotifier<double?> sessionReadingBoost = ValueNotifier<double?>(
-    null,
-  );
-
-  late final Listenable _merged = MergedListenable([
-    selection,
-    page,
-    sessionReadingBoost,
-  ]);
-
-  /// Whether the controller is initialized and [ensureReady] has completed.
-  bool _isInitialized = false;
-
-  /// Completes when [_doInit] finishes successfully.
-  Future<void>? _initFuture;
-
-  /// Cached Basmalah glyph.
-  String? _cachedBasmalah;
-
-  /// Cached Juz data (populated during init).
-  Map<int, Juz>? _juzCache;
-  Map<int, Hizb>? _hizbCache;
-
-  /// Cached Surah data (populated during init).
-  Map<int, Surah>? _surahCache;
-
-  /// Whether a notification is already scheduled.
-  bool _pageNotificationScheduled = false;
-
-  /// In-flight page info load generation (drops stale async results).
-  int _pageInfoLoadGeneration = 0;
-
-  /// Set in [dispose]; guards async init/page loads from notifying after teardown.
-  bool _disposed = false;
-
-  /// Creates a MushafReaderController.
+  /// Loading starts at once. A failure reaches whoever awaits [ensureReady].
   MushafReaderController({
     PageController? pageController,
     this.initialPage = 1,
@@ -102,120 +46,139 @@ class MushafReaderController implements Listenable {
     IQuranRepository? repository,
   }) : _pageController = pageController,
        _ownsPageController = pageController == null,
-       _repo = repository ?? HiveQuranRepository.acquire(),
-       _checkLibraryInit = repository == null {
-    page.setCurrentPage(
-      ((initialPage - 1) ~/ pagesPerViewport) * pagesPerViewport + 1,
+       _repo = repository ?? BundledQuranRepository.shared {
+    RangeError.checkValueInInterval(
+      initialPage,
+      1,
+      MushafConstants.pageCount,
+      'initialPage',
     );
-    page.setPagesPerViewport(pagesPerViewport);
-    _syncRepoPageCacheCapacity();
-    _init(checkInit: _checkLibraryInit);
+    RangeError.checkValueInInterval(pagesPerViewport, 1, 2, 'pagesPerViewport');
+    _page = MushafPageNotifier(
+      _firstPageOfView(initialPage, pagesPerViewport),
+      pagesPerViewport,
+    );
+    if (!_initNow()) ensureReady().ignore();
   }
 
-  /// Creates a MushafReaderController with a custom repository.
+  /// Creates a controller for a test, with a stand-in for the Quran data.
   @visibleForTesting
   MushafReaderController.withRepository({
     required IQuranRepository repository,
     PageController? pageController,
-    this.initialPage = 1,
+    int initialPage = 1,
     int pagesPerViewport = 1,
-  }) : _pageController = pageController,
-       _ownsPageController = pageController == null,
-       _repo = repository,
-       _checkLibraryInit = false {
-    page.setCurrentPage(
-      ((initialPage - 1) ~/ pagesPerViewport) * pagesPerViewport + 1,
-    );
-    page.setPagesPerViewport(pagesPerViewport);
-    _syncRepoPageCacheCapacity();
-    _init(checkInit: false);
-  }
+  }) : this(
+         repository: repository,
+         pageController: pageController,
+         initialPage: initialPage,
+         pagesPerViewport: pagesPerViewport,
+       );
 
-  void _init({required bool checkInit}) {
-    unawaited(ensureReady(checkInit: checkInit));
-  }
+  /// The page this controller opened on.
+  final int initialPage;
 
-  /// Waits until the repository is ready and reference data is cached.
-  Future<void> ensureReady({bool? checkInit}) {
+  final IQuranRepository _repo;
+  final bool _ownsPageController;
+  PageController? _pageController;
+
+  late final MushafPageNotifier _page;
+  final _selection = MushafSelectionNotifier();
+
+  /// Changes of the highlighted verse only.
+  MushafSelectionListenable get selection => _selection;
+
+  /// Changes of the page and its details only.
+  MushafPageListenable get page => _page;
+
+  /// Zoom chosen while reading, by Ctrl/⌘ + scroll, pinch or the keyboard.
+  ///
+  /// `null` means the style's [MushafScale.readingBoost] applies.
+  final ValueNotifier<double?> sessionReadingBoost = ValueNotifier(null);
+
+  late final Listenable _merged = Listenable.merge([
+    _selection,
+    _page,
+    sessionReadingBoost,
+  ]);
+
+  bool _isInitialized = false;
+  Future<void>? _initializing;
+  String? _basmalah;
+  Map<int, Juz> _juzs = const {};
+  Map<int, Hizb> _hizbs = const {};
+  Map<int, Surah> _surahs = const {};
+  bool _notificationScheduled = false;
+  bool _disposed = false;
+
+  /// Where a running page animation will stop.
+  int? _animationTarget;
+
+  /// Waits until surahs, juzs, hizbs and the first page are loaded.
+  ///
+  /// Throws what the repository threw. The next call tries again.
+  Future<void> ensureReady() {
     if (_isInitialized) return Future.value();
-    return _initFuture ??= _doInit(checkInit: checkInit ?? _checkLibraryInit);
+    return _initializing ??= _init().whenComplete(() => _initializing = null);
   }
 
-  Future<void> _doInit({required bool checkInit}) async {
-    if (_isInitialized) return;
-
-    if (checkInit && !MushafReaderLibrary.isInitialized) {
-      throw StateError(
-        'MushafReaderLibrary.ensureInitialized() must be called before using '
-        'MushafReaderController. Add it to your main() function:\n\n'
-        'void main() async {\n'
-        '  WidgetsFlutterBinding.ensureInitialized();\n'
-        '  await MushafReaderLibrary.ensureInitialized();\n'
-        '  runApp(MyApp());\n'
-        '}',
-      );
-    }
-
+  Future<void> _init() async {
     await _repo.ensureReady();
     if (_disposed) return;
-
-    _cachedBasmalah = await _repo.getBasmalah();
-    if (_disposed) return;
-
+    if (_initNow()) return _notifyPage();
+    final basmalah = await _repo.getBasmalah();
     final juzs = await _repo.getJuzs();
-    if (_disposed) return;
-    _juzCache = {for (final j in juzs) j.number: j};
-
     final hizbs = await _repo.getHizbs();
-    if (_disposed) return;
-    _hizbCache = {for (final h in hizbs) h.number: h};
-
     final surahs = await _repo.getAllSurahs();
     if (_disposed) return;
-    _surahCache = {for (final s in surahs) s.number: s};
+    _fill(basmalah, juzs, hizbs, surahs);
+    await loadCurrentPageInfo();
+    if (!_disposed) _isInitialized = true;
+  }
 
-    final info = await getPageInfo(currentPage);
-    if (_disposed) return;
-    MushafPageInfo? nextInfo;
-    if (pagesPerViewport == 2 &&
-        currentPage + 1 <= MushafConstants.pageCount) {
-      nextInfo = await getPageInfo(currentPage + 1);
+  /// Skips the wait, and the blank first frame, when all data is at hand.
+  bool _initNow() {
+    final basmalah = _repo.getBasmalahSync();
+    if (basmalah == null || _repo.peekCachedPage(currentPage) == null) {
+      return false;
     }
-    if (_disposed) return;
-    page.setPageInfo(info: info, nextInfo: nextInfo);
-
+    _fill(
+      basmalah,
+      _repo.getJuzsSync().values,
+      _repo.getHizbsSync().values,
+      _repo.getSurahsSync(),
+    );
+    _page.currentPagesInfo = _pagesInfoNow(currentPage)!;
     _isInitialized = true;
-    if (_disposed) return;
-    page.notifyPageChanged();
+    return true;
   }
 
-  void _safeNotifyPageListeners() {
-    if (_disposed) return;
-    final SchedulerPhase? phase = _schedulerPhaseOrNull;
-    final isBuildPhase =
-        phase == SchedulerPhase.persistentCallbacks ||
-        phase == SchedulerPhase.midFrameMicrotasks;
-
-    if (isBuildPhase) {
-      if (!_pageNotificationScheduled) {
-        _pageNotificationScheduled = true;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _pageNotificationScheduled = false;
-          if (_disposed) return;
-          page.notifyPageChanged();
-        });
-      }
-    } else {
-      page.notifyPageChanged();
-    }
+  void _fill(
+    String basmalah,
+    Iterable<Juz> juzs,
+    Iterable<Hizb> hizbs,
+    Iterable<Surah> surahs,
+  ) {
+    _basmalah = basmalah;
+    _juzs = {for (final juz in juzs) juz.number: juz};
+    _hizbs = {for (final hizb in hizbs) hizb.number: hizb};
+    _surahs = {for (final surah in surahs) surah.number: surah};
   }
 
-  SchedulerPhase? get _schedulerPhaseOrNull {
-    try {
-      return SchedulerBinding.instance.schedulerPhase;
-    } on Object {
-      return null;
+  /// A host may turn the page while Flutter builds widgets. Listeners cannot
+  /// rebuild then, so they are told right after that frame.
+  void _notifyPage() {
+    if (_disposed || _notificationScheduled) return;
+    if (WidgetsBinding.instance.schedulerPhase !=
+        SchedulerPhase.persistentCallbacks) {
+      _page.notify();
+      return;
     }
+    _notificationScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _notificationScheduled = false;
+      if (!_disposed) _page.notify();
+    });
   }
 
   @override
@@ -225,412 +188,440 @@ class MushafReaderController implements Listenable {
   void removeListener(VoidCallback listener) =>
       _merged.removeListener(listener);
 
-  // ============================================================
-  // Getters (facade over [selection] + [page])
-  // ============================================================
+  /// The basmalah in its page font, or `null` before [ensureReady].
+  String? get basmalah => _basmalah;
 
-  /// The cached Basmalah glyph (null before init).
-  String? get basmalah => _cachedBasmalah;
+  /// The page on screen (1–604). With two pages, the first of them.
+  int get currentPage => _page.currentPage;
 
-  /// The current page number (1-604).
-  int get currentPage => page.currentPage;
+  /// The pages on screen. The second is `null` when one page is shown.
+  (int, int?) get currentPages => _page.currentPages;
 
-  /// The current pages numbers.
-  (int, int) get currentPages => page.currentPages;
+  /// Details of [currentPage]. `null` until they are loaded.
+  MushafPageInfo? get currentPageInfo => _page.currentPageInfo;
 
-  /// The current page info (sync access, may be null before first page load).
-  MushafPageInfo? get currentPageInfo => page.currentPageInfo;
-
-  /// The current pages info (sync access).
+  /// Details of both pages in [currentPages].
   (MushafPageInfo?, MushafPageInfo?) get currentPagesInfo =>
-      page.currentPagesInfo;
+      _page.currentPagesInfo;
 
-  /// Whether [ensureReady] has completed and cached data is available.
+  /// Whether [ensureReady] has finished.
   bool get isInitialized => _isInitialized;
 
-  /// The PageController for binding to a PageView.
-  PageController get pageController {
-    if (_pageController == null) {
-      final viewportIndex = (currentPage - 1) ~/ pagesPerViewport;
-      _pageController = PageController(initialPage: viewportIndex);
-    }
-    return _pageController!;
-  }
+  /// The page view's own controller, for a custom page view.
+  PageController get pageController =>
+      _pageController ??= PageController(initialPage: _viewIndex(currentPage));
 
-  /// The underlying repository for direct data access.
+  /// Where this controller gets its data.
   IQuranRepository get repository => _repo;
 
-  /// The currently selected Ayah ID, or null if none.
-  int? get selectedAyahId => selection.selectedAyahId;
+  /// The highlighted verse's global id, or `null` when there is none.
+  int? get selectedAyahId => _selection.selectedAyahId;
 
-  /// Number of pages displayed per viewport (1 or 2).
-  int get pagesPerViewport => page.pagesPerViewport;
+  /// Pages shown side by side: 1 or 2.
+  int get pagesPerViewport => _page.pagesPerViewport;
+
   set pagesPerViewport(int value) {
-    if (pagesPerViewport != value && (value == 1 || value == 2)) {
-      final previousPage = currentPage;
-      page.setPagesPerViewport(value);
-      _syncRepoPageCacheCapacity();
-      final normalizedPage = ((previousPage - 1) ~/ value) * value + 1;
-      page.setCurrentPage(normalizedPage);
-      final viewportIndex = (normalizedPage - 1) ~/ value;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_disposed) return;
-        if (_pageController?.hasClients ?? false) {
-          _pageController!.jumpToPage(viewportIndex);
-        }
-      });
-      _loadPageInfoAsync();
-      _safeNotifyPageListeners();
+    RangeError.checkValueInInterval(value, 1, 2, 'pagesPerViewport');
+    if (value == pagesPerViewport) return;
+    final page = currentPage;
+    _page.pagesPerViewport = value;
+    _animationTarget = null;
+    // The same page is at another position in a view of facing pages.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_disposed) _movePageView();
+    });
+    _show(_firstPageOfView(page, value), always: true);
+  }
+
+  static int _firstPageOfView(int page, int pagesPerViewport) =>
+      (page - 1) ~/ pagesPerViewport * pagesPerViewport + 1;
+
+  int _viewIndex(int page) => (page - 1) ~/ pagesPerViewport;
+
+  void _movePageView() {
+    if (_pageController?.hasClients ?? false) {
+      _pageController!.jumpToPage(_viewIndex(currentPage));
     }
   }
 
-  void _syncRepoPageCacheCapacity() {
-    final repo = _repo;
-    if (repo is HiveQuranRepository) {
-      repo.pageCacheCapacity = pagesPerViewport == 2 ? 20 : 16;
-    }
+  /// Makes [page] the current one and gets its details.
+  void _show(int page, {bool always = false}) {
+    if (page == currentPage && !always) return;
+    _page
+      ..currentPage = page
+      ..currentPagesInfo = _pagesInfoNow(page) ?? (null, null);
+    _notifyPage();
+    if (currentPageInfo == null) loadCurrentPageInfo().ignore();
   }
 
-  /// Animates to a specific page (1-604).
+  /// Goes to a page (1–604) without animation.
+  ///
+  /// Does nothing outside 1–604.
+  void jumpToPage(int pageNumber) {
+    if (pageNumber < 1 || pageNumber > MushafConstants.pageCount) return;
+    _animationTarget = null;
+    _show(_firstPageOfView(pageNumber, pagesPerViewport));
+    _movePageView();
+  }
+
+  /// Slides to a page (1–604).
+  ///
+  /// Does nothing outside 1–604. [currentPage] changes at once, so calling
+  /// this again before the slide ends continues from the new page.
   Future<void> animateToPage(
     int pageNumber, {
     Duration duration = const Duration(milliseconds: 300),
     Curve curve = Curves.easeInOut,
   }) async {
     if (pageNumber < 1 || pageNumber > MushafConstants.pageCount) return;
-
-    final normalizedPage =
-        ((pageNumber - 1) ~/ pagesPerViewport) * pagesPerViewport + 1;
-    _setCurrentPage(normalizedPage);
-
-    final viewportIndex = (normalizedPage - 1) ~/ pagesPerViewport;
-    if (pageController.hasClients) {
-      await pageController.animateToPage(
-        viewportIndex,
-        duration: duration,
-        curve: curve,
-      );
-    }
+    final target = _firstPageOfView(pageNumber, pagesPerViewport);
+    _show(target);
+    if (!pageController.hasClients) return;
+    _animationTarget = target;
+    await pageController.animateToPage(
+      _viewIndex(target),
+      duration: duration,
+      curve: curve,
+    );
+    if (_animationTarget == target) _animationTarget = null;
   }
 
-  /// Clears the current Ayah selection.
+  /// Goes one page forward, or one spread when two pages are shown.
+  ///
+  /// Does nothing on the last page.
+  Future<void> nextPage({bool animate = false}) => _turn(1, animate);
+
+  /// Goes one page back, or one spread when two pages are shown.
+  ///
+  /// Does nothing on the first page.
+  Future<void> previousPage({bool animate = false}) => _turn(-1, animate);
+
+  Future<void> _turn(int direction, bool animate) async {
+    final target = currentPage + direction * pagesPerViewport;
+    if (animate) return animateToPage(target);
+    jumpToPage(target);
+  }
+
+  /// Goes to the page of a verse, and highlights it when [select] is true.
+  Future<void> jumpToAyah(int ayahId, {bool select = false}) async {
+    final target = await _repo.getPageForAyah(ayahId);
+    if (_disposed) return;
+    jumpToPage(target);
+    if (select) selectAyah(ayahId);
+  }
+
+  /// Goes to the first page of a surah.
+  Future<void> jumpToSurah(int surahNumber) async =>
+      _jumpIfOpen(await _repo.getStartPageForSurah(surahNumber));
+
+  /// Goes to the first page of a juz.
+  Future<void> jumpToJuz(int juzNumber) async =>
+      _jumpIfOpen(await _repo.getJuzStartPage(juzNumber));
+
+  /// Goes to the first page of a hizb.
+  Future<void> jumpToHizb(int hizbNumber) async =>
+      _jumpIfOpen(await _repo.getHizbStartPage(hizbNumber));
+
+  void _jumpIfOpen(int page) {
+    if (!_disposed) jumpToPage(page);
+  }
+
+  /// Tells the controller that the reader swiped to view [index].
+  ///
+  /// `MushafReader` calls this. Call it from `PageView.onPageChanged` when you
+  /// build your own page view. Returns whether the page changed.
+  bool onPageChanged(int index) {
+    final page = index * pagesPerViewport + 1;
+    // A slide across several pages passes over the ones in between.
+    if (_animationTarget != null && page != _animationTarget) return false;
+    if (page == currentPage) return false;
+    _show(page);
+    return true;
+  }
+
+  /// Highlights a verse (1–6236), or clears the highlight with `null`.
+  void selectAyah(int? ayahId) {
+    if (ayahId != null) {
+      RangeError.checkValueInInterval(
+        ayahId,
+        1,
+        MushafConstants.ayahCount,
+        'ayahId',
+      );
+    }
+    _selection.selectedAyahId = ayahId;
+  }
+
+  /// Removes the highlight.
   void clearSelection() => selectAyah(null);
 
+  /// Highlights the verse after the highlighted one and shows its page.
+  ///
+  /// With no highlight it takes the first verse on the current page. Returns
+  /// the new verse, or `null` at the end of the Quran, or when the reader
+  /// moved on before the verse was loaded.
+  Future<Ayah?> selectNextAyah() => _selectNeighbour(1);
+
+  /// Highlights the verse before the highlighted one and shows its page.
+  ///
+  /// Works like [selectNextAyah], in the other direction.
+  Future<Ayah?> selectPreviousAyah() => _selectNeighbour(-1);
+
+  Future<Ayah?> _selectNeighbour(int step) async {
+    final from = selectedAyahId;
+    final onPage = currentPage;
+    final Ayah ayah;
+    if (from == null) {
+      ayah = await firstAyahOnPage(onPage);
+    } else {
+      final id = from + step;
+      if (id < 1 || id > MushafConstants.ayahCount) return null;
+      ayah = await getAyah(id);
+    }
+    final movedOn = selectedAyahId != from || currentPage != onPage;
+    if (_disposed || movedOn) return null;
+    selectAyah(ayah.ayahId);
+    jumpToPage(ayah.page);
+    return ayah;
+  }
+
+  /// The first verse on [pageNumber].
+  Future<Ayah> firstAyahOnPage(int pageNumber) async {
+    final page = await getPage(pageNumber);
+    return getAyah(MushafPageRangeLayout.orderedAyahIdsOnPage(page).first);
+  }
+
+  /// Frees what this controller created.
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    _pageInfoLoadGeneration++;
-    if (_ownsPageController) {
-      _pageController?.dispose();
-    }
-    _repo.dispose();
-    _juzCache = null;
-    _hizbCache = null;
-    _surahCache = null;
-    _cachedBasmalah = null;
-    selection.dispose();
-    page.dispose();
+    if (_ownsPageController) _pageController?.dispose();
+    _selection.dispose();
+    _page.dispose();
     sessionReadingBoost.dispose();
   }
 
-  /// Effective reading boost: session override or style [MushafScale.readingBoost].
+  /// The zoom in use: [sessionReadingBoost], or the one from [scale].
   double effectiveReadingBoost({required MushafScale scale}) {
     if (scale.ayahFontSize != null) return 1;
-    final boost = sessionReadingBoost.value ?? scale.readingBoost;
-    return boost.clamp(scale.minReadingBoost, scale.maxReadingBoost);
-  }
-
-  /// Nudges session zoom (desktop scroll-wheel / keyboard). Positive = larger.
-  void nudgeReadingBoost(
-    double delta, {
-    required MushafScale scale,
-  }) {
-    if (_disposed) return;
-    final current = effectiveReadingBoost(scale: scale);
-    sessionReadingBoost.value = (current + delta).clamp(
+    return (sessionReadingBoost.value ?? scale.readingBoost).clamp(
       scale.minReadingBoost,
       scale.maxReadingBoost,
     );
   }
 
-  /// Clears session zoom so the widget [MushafStyle] boost applies again.
-  void resetSessionReadingBoost() {
+  /// Zooms in by [delta], or out when it is negative.
+  ///
+  /// [MushafScale.readingBoostStep] is the step the keyboard uses.
+  void nudgeReadingBoost(double delta, {required MushafScale scale}) {
     if (_disposed) return;
-    sessionReadingBoost.value = null;
+    sessionReadingBoost.value = (effectiveReadingBoost(scale: scale) + delta)
+        .clamp(scale.minReadingBoost, scale.maxReadingBoost);
   }
 
-  /// Gets all Surahs.
-  Future<List<Surah>> getAllSurahs() async {
-    if (_surahCache != null) {
-      return _surahCache!.values.toList()
-        ..sort((a, b) => a.number.compareTo(b.number));
-    }
-    final surahs = await _repo.getAllSurahs();
-    _surahCache = {for (final s in surahs) s.number: s};
-    return surahs;
+  /// Returns to the zoom that the style asks for.
+  void resetSessionReadingBoost() {
+    if (!_disposed) sessionReadingBoost.value = null;
   }
 
+  /// Finds places and verses from one search box, such as `2:255`,
+  /// `البقرة ٢٥٥`, `juz 5`, `kahf` or any words of the Quran.
+  ///
+  /// See [quran_search.searchQuran] for everything it understands.
+  Future<List<quran_search.QuranSearchResult>> search(
+    String input, {
+    int maxSurahs = 6,
+    int maxAyahs = 20,
+  }) => quran_search.searchQuran(
+    _repo,
+    input,
+    maxSurahs: maxSurahs,
+    maxAyahs: maxAyahs,
+  );
+
+  /// Verses whose text contains [query], in Quran order.
+  Future<List<Ayah>> searchAyahs(
+    String query, {
+    int? surahNumber,
+    int maxResults = 100,
+  }) => _repo.searchAyahs(
+    query,
+    surahNumber: surahNumber,
+    maxResults: maxResults,
+  );
+
+  /// Prepares search, so the first result comes sooner. Optional.
+  Future<void> warmUpSearchIndex() => _repo.warmUpSearchIndex();
+
+  /// All 114 surahs in order.
+  Future<List<Surah>> getAllSurahs() => _repo.getAllSurahs();
+
+  /// A surah (1–114).
+  Future<Surah?> getSurah(int surahNumber) => _repo.getSurah(surahNumber);
+
+  /// A surah without waiting, or `null` before [ensureReady].
+  Surah? getSurahSync(int surahNumber) => _surahs[surahNumber];
+
+  /// The first page of a surah.
+  Future<int> getStartPageForSurah(int surahNumber) =>
+      _repo.getStartPageForSurah(surahNumber);
+
+  /// The first page of a surah without waiting.
+  int? getStartPageForSurahSync(int surahNumber) =>
+      _surahs[surahNumber]?.startPage;
+
+  /// A verse by its global id (1–6236).
   Future<Ayah> getAyah(int ayahId, [bool removeNewLines = true]) =>
       _repo.getAyah(ayahId, removeNewLines);
 
+  /// A verse by its surah and its number in that surah.
   Future<Ayah> getAyahBySurah(
     int surah,
     int ayahInSurah, [
     bool removeNewLines = true,
   ]) => _repo.getAyahBySurah(surah, ayahInSurah, removeNewLines);
 
-  Future<String> getBasmalah() async {
-    _cachedBasmalah ??= await _repo.getBasmalah();
-    return _cachedBasmalah!;
-  }
+  /// The verse at [reference], or `null` when the Hafs Mushaf has none there.
+  ///
+  /// Use this for numbers from outside, such as another recitation's timings.
+  Future<Ayah?> getAyahOrNull(AyahReference reference) async =>
+      reference.isValid
+      ? _repo.getAyahBySurah(reference.surah, reference.ayah)
+      : null;
 
+  /// The page (1–604) that a verse is on.
+  Future<int> getPageForAyah(int ayahId) => _repo.getPageForAyah(ayahId);
+
+  /// The basmalah in its page font.
+  Future<String> getBasmalah() async => _basmalah ?? await _repo.getBasmalah();
+
+  /// A juz (1–30).
   Future<Juz> getJuz(int number) => _repo.getJuz(number);
 
-  Future<List<Juz>> getJuzs() async {
-    if (_juzCache != null) {
-      return _juzCache!.values.toList()
-        ..sort((a, b) => a.number.compareTo(b.number));
-    }
-    final juzs = await _repo.getJuzs();
-    _juzCache = {for (var j in juzs) j.number: j};
-    return juzs;
-  }
+  /// All 30 juzs in order.
+  Future<List<Juz>> getJuzs() => _repo.getJuzs();
 
+  /// The first page of a juz.
   Future<int> getJuzStartPage(int juzNumber) =>
       _repo.getJuzStartPage(juzNumber);
 
-  Juz? getJuzSync(int juzNumber) => _juzCache?[juzNumber];
+  /// A juz without waiting, or `null` before [ensureReady].
+  Juz? getJuzSync(int juzNumber) => _juzs[juzNumber];
 
+  /// The first and last verse of a juz, by global id.
   ({int startAyahId, int endAyahId})? juzAyahBounds(int juzNumber) =>
       _repo.juzAyahBounds(juzNumber);
 
+  /// The juz (1–30) that a verse is in, or `null` before [ensureReady].
+  int? juzNumberForAyah(int ayahId) =>
+      _divisionOf(ayahId, MushafConstants.juzCount, juzAyahBounds);
+
+  /// A hizb (1–60).
   Future<Hizb> getHizb(int number) => _repo.getHizb(number);
 
-  Future<List<Hizb>> getHizbs() async {
-    if (_hizbCache != null) {
-      return _hizbCache!.values.toList()
-        ..sort((a, b) => a.number.compareTo(b.number));
-    }
-    final hizbs = await _repo.getHizbs();
-    _hizbCache = {for (final h in hizbs) h.number: h};
-    return hizbs;
-  }
+  /// All 60 hizbs in order.
+  Future<List<Hizb>> getHizbs() => _repo.getHizbs();
 
+  /// The first page of a hizb.
   Future<int> getHizbStartPage(int hizbNumber) =>
       _repo.getHizbStartPage(hizbNumber);
 
-  Hizb? getHizbSync(int hizbNumber) => _hizbCache?[hizbNumber];
+  /// A hizb without waiting, or `null` before [ensureReady].
+  Hizb? getHizbSync(int hizbNumber) => _hizbs[hizbNumber];
 
+  /// The first and last verse of a hizb, by global id.
   ({int startAyahId, int endAyahId})? hizbAyahBounds(int hizbNumber) =>
       _repo.hizbAyahBounds(hizbNumber);
 
+  /// The hizb (1–60) that a verse is in, or `null` before [ensureReady].
+  int? hizbNumberForAyah(int ayahId) =>
+      _divisionOf(ayahId, MushafConstants.hizbCount, hizbAyahBounds);
+
+  static int? _divisionOf(
+    int ayahId,
+    int count,
+    ({int startAyahId, int endAyahId})? Function(int number) boundsOf,
+  ) {
+    for (var number = 1; number <= count; number++) {
+      final bounds = boundsOf(number);
+      if (bounds == null) continue;
+      if (ayahId >= bounds.startAyahId && ayahId <= bounds.endAyahId) {
+        return number;
+      }
+    }
+    return null;
+  }
+
+  /// Everything needed to draw a page (1–604).
   Future<QuranPage> getPage(int pageNumber) => _repo.getPage(pageNumber);
 
-  Future<List<int>> orderedAyahIdsOnPage(int pageNumber) async {
-    final pageModel = await getPage(pageNumber);
-    return MushafPageRangeLayout.orderedAyahIdsOnPage(pageModel);
-  }
+  /// Global ids of the verses on a page, in reading order.
+  Future<List<int>> orderedAyahIdsOnPage(int pageNumber) async =>
+      MushafPageRangeLayout.orderedAyahIdsOnPage(await getPage(pageNumber));
 
-  Future<int> getPageForAyah(int ayahId) => _repo.getPageForAyah(ayahId);
+  /// Details of a page (1–604).
+  Future<MushafPageInfo> getPageInfo(int pageNumber) async =>
+      _pageInfo(await getPage(pageNumber));
 
-  Future<MushafPageInfo> getPageInfo(int pageNumber) async {
-    final pageModel = await getPage(pageNumber);
-    return _buildPageInfo(pageModel);
-  }
+  /// Details of a page and of the one after it, if there is one.
+  Future<(MushafPageInfo, MushafPageInfo?)> getTwoPagesInfo(
+    int pageNumber,
+  ) async => (
+    await getPageInfo(pageNumber),
+    pageNumber < MushafConstants.pageCount
+        ? await getPageInfo(pageNumber + 1)
+        : null,
+  );
 
-  Future<(MushafPageInfo, MushafPageInfo?)> getTwoPagesInfo(int pageNumber) async {
-    final first = await getPageInfo(pageNumber);
-    MushafPageInfo? second;
-    if (pageNumber + 1 <= MushafConstants.pageCount) {
-      second = await getPageInfo(pageNumber + 1);
-    }
-    return (first, second);
-  }
-
-  Future<int> getStartPageForSurah(int surahNumber) =>
-      _repo.getStartPageForSurah(surahNumber);
-
-  int? getStartPageForSurahSync(int surahNumber) {
-    final surah = getSurahSync(surahNumber);
-    return surah?.startPage;
-  }
-
-  Future<Surah?> getSurah(int surahNumber) => _repo.getSurah(surahNumber);
-
-  Surah? getSurahSync(int surahNumber) => _surahCache?[surahNumber];
-
-  Future<List<Ayah>> searchAyahs(
-    String query, {
-    int? surahNumber,
-    int maxResults = 100,
-  }) {
-    return _repo.searchAyahs(
-      query,
-      surahNumber: surahNumber,
-      maxResults: maxResults,
-    );
-  }
-
-  Future<void> warmUpSearchIndex() => _repo.warmUpSearchIndex();
-
-  Future<void> jumpToAyah(int ayahId, {bool select = false}) async {
-    final pageNumber = await _repo.getPageForAyah(ayahId);
-    jumpToPage(pageNumber);
-    if (select) {
-      selectAyah(ayahId);
-    }
-  }
-
-  Future<void> jumpToJuz(int juzNumber) async {
-    final pageNumber = await _repo.getJuzStartPage(juzNumber);
-    jumpToPage(pageNumber);
-  }
-
-  Future<void> jumpToHizb(int hizbNumber) async {
-    final pageNumber = await _repo.getHizbStartPage(hizbNumber);
-    jumpToPage(pageNumber);
-  }
-
-  void jumpToPage(int pageNumber) {
-    if (pageNumber < 1 || pageNumber > MushafConstants.pageCount) return;
-
-    final normalizedPage =
-        ((pageNumber - 1) ~/ pagesPerViewport) * pagesPerViewport + 1;
-
-    final pagesToWarm = <int>[normalizedPage];
-    if (pagesPerViewport == 2 &&
-        normalizedPage + 1 <= MushafConstants.pageCount) {
-      pagesToWarm.add(normalizedPage + 1);
-    }
-    for (final p in pagesToWarm) {
-      _repo.getPage(p);
-    }
-
-    _setCurrentPage(normalizedPage);
-
-    final viewportIndex = (normalizedPage - 1) ~/ pagesPerViewport;
-    if (pageController.hasClients) {
-      pageController.jumpToPage(viewportIndex);
-    }
-  }
-
-  Future<void> jumpToSurah(int surahNumber) async {
-    final pageNumber = await _repo.getStartPageForSurah(surahNumber);
-    jumpToPage(pageNumber);
-  }
-
+  /// Loads the details of the pages on screen again.
   Future<MushafPageInfo> loadCurrentPageInfo() async {
-    final info = await getPageInfo(currentPage);
-    MushafPageInfo? nextInfo;
-    if (pagesPerViewport == 2 &&
-        currentPage + 1 <= MushafConstants.pageCount) {
-      nextInfo = await getPageInfo(currentPage + 1);
+    final (first, second) = currentPages;
+    final info = second == null
+        ? (await getPageInfo(first), null)
+        : await getTwoPagesInfo(first);
+    if (!_disposed && currentPages == (first, second)) {
+      _page.currentPagesInfo = info;
+      _notifyPage();
     }
-    page
-      ..setPageInfo(info: info, nextInfo: nextInfo)
-      ..notifyPageChanged();
-    return info;
+    return info.$1;
   }
 
-  void nextPage() {
-    final next = currentPage + pagesPerViewport;
-    if (next <= MushafConstants.pageCount) {
-      jumpToPage(next);
-    }
+  (MushafPageInfo, MushafPageInfo?)? _pagesInfoNow(int pageNumber) {
+    final first = _repo.peekCachedPage(pageNumber);
+    if (first == null) return null;
+    if (pagesPerViewport == 1) return (_pageInfo(first), null);
+    final second = _repo.peekCachedPage(pageNumber + 1);
+    return second == null ? null : (_pageInfo(first), _pageInfo(second));
   }
 
-  void onPageChanged(int pageIndex) {
-    final pageNumber = pageIndex * pagesPerViewport + 1;
-    if (pageNumber == currentPage) return;
-    _setCurrentPage(pageNumber);
-  }
-
-  Future<void> preloadAdjacentPages({int? count}) async {
-    final radius = count ?? pagesPerViewport + 1;
-    final pages = <int>[];
-    for (int i = 1; i <= radius; i++) {
-      if (currentPage - i >= 1) pages.add(currentPage - i);
-      if (currentPage + i <= MushafConstants.pageCount) {
-        pages.add(currentPage + i);
-      }
-    }
-    await preloadPages(pages);
-  }
-
-  Future<void> preloadPages(List<int> pageNumbers) async {
-    const batchSize = 10;
-    for (int i = 0; i < pageNumbers.length; i += batchSize) {
-      final batch = pageNumbers.skip(i).take(batchSize);
-      await Future.wait(batch.map((p) => getPage(p)));
-    }
-  }
-
-  void previousPage() {
-    final prev = currentPage - pagesPerViewport;
-    if (prev >= 1) {
-      jumpToPage(prev);
-    }
-  }
-
-  void selectAyah(int? ayahId) => selection.update(ayahId);
-
-  MushafPageInfo _buildPageInfo(QuranPage pageModel) {
-    final surahNumbers = <int>[];
-    final surahNames = <String>[];
-    final ayahIds = <int>[];
-
-    for (final surah in pageModel.surahs) {
-      if (!surahNumbers.contains(surah.surahNumber)) {
-        surahNumbers.add(surah.surahNumber);
-        final cached = getSurahSync(surah.surahNumber);
-        surahNames.add(
-          cached?.nameArabic ?? cached?.nameEnglish ?? surah.glyph,
-        );
-      }
-      for (final ayah in surah.ayahs) {
-        if (!ayahIds.contains(ayah.ayahId)) {
-          ayahIds.add(ayah.ayahId);
-        }
-      }
-    }
-
+  MushafPageInfo _pageInfo(QuranPage page) {
+    final ayahIds = MushafPageRangeLayout.orderedAyahIdsOnPage(page);
     return MushafPageInfo(
-      pageNumber: pageModel.pageNumber,
-      juzNumber: pageModel.juzNumber,
-      surahNumbers: surahNumbers,
-      surahNames: surahNames,
-      firstAyahId: ayahIds.isNotEmpty ? ayahIds.first : 0,
-      lastAyahId: ayahIds.isNotEmpty ? ayahIds.last : 0,
+      pageNumber: page.pageNumber,
+      juzNumber: page.juzNumber,
+      hizbNumber: ayahIds.isEmpty ? null : hizbNumberForAyah(ayahIds.first),
+      surahNumbers: [for (final block in page.surahs) block.surahNumber],
+      surahNames: [
+        for (final block in page.surahs)
+          _surahs[block.surahNumber]?.displayName ?? block.glyph,
+      ],
+      firstAyahId: ayahIds.firstOrNull ?? 0,
+      lastAyahId: ayahIds.lastOrNull ?? 0,
       ayahIds: ayahIds,
     );
   }
 
-  Future<void> _loadPageInfoAsync() async {
-    final generation = ++_pageInfoLoadGeneration;
-    final pageNumber = currentPage;
-
-    final info = await getPageInfo(pageNumber);
-    if (_disposed) return;
-    MushafPageInfo? nextInfo;
-    if (pagesPerViewport == 2 &&
-        pageNumber + 1 <= MushafConstants.pageCount) {
-      nextInfo = await getPageInfo(pageNumber + 1);
-    }
-    if (_disposed) return;
-
-    if (_disposed ||
-        generation != _pageInfoLoadGeneration ||
-        currentPage != pageNumber) {
-      return;
-    }
-
-    page.setPageInfo(info: info, nextInfo: nextInfo);
-    _safeNotifyPageListeners();
+  /// Loads the pages around the current one, so turning to them is instant.
+  Future<void> preloadAdjacentPages({int? count}) {
+    final reach = count ?? pagesPerViewport + 1;
+    return preloadPages([
+      for (var page = currentPage - reach; page <= currentPage + reach; page++)
+        if (page >= 1 && page <= MushafConstants.pageCount) page,
+    ]);
   }
 
-  void _setCurrentPage(int pageNumber) {
-    if (currentPage == pageNumber) return;
-    page.setCurrentPage(pageNumber);
-    _loadPageInfoAsync();
+  /// Loads [pageNumbers] into the repository's cache.
+  Future<void> preloadPages(List<int> pageNumbers) async {
+    await Future.wait(pageNumbers.map(getPage));
   }
 }

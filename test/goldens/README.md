@@ -54,7 +54,7 @@ Any `kfqc_refs/NNN.png` on disk is auto-registered even without `MUSHAF_KFQC_FUL
 ## Geometry constants
 
 Measured page aspect / marker insets live in
-`lib/src/core/kfqc_page_geometry.dart`. Refresh numbers with:
+`test/goldens/kfqc_page_geometry.dart`. Refresh numbers with:
 
 ```bash
 dart run tool/analyze_kfqc_geometry.dart

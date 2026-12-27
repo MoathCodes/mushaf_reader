@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mushaf_reader/src/core/kfqc_page_geometry.dart';
+import 'kfqc_page_geometry.dart';
 import 'package:path/path.dart' as p;
 
 /// Result of comparing a Flutter screenshot to a KFQC SVG raster.
@@ -103,8 +103,16 @@ Future<KfqcImageDiff> compareKfqcImages({
   final referenceInk = _inkRatio(reference.rgba);
 
   // Crop chrome bands (header / page-number) before structure compare.
-  final croppedCand = _cropContent(candidate.rgba, candidate.width, candidate.height);
-  final croppedRef = _cropContent(reference.rgba, reference.width, reference.height);
+  final croppedCand = _cropContent(
+    candidate.rgba,
+    candidate.width,
+    candidate.height,
+  );
+  final croppedRef = _cropContent(
+    reference.rgba,
+    reference.width,
+    reference.height,
+  );
 
   final sw = structureWidth.clamp(8, croppedCand.width);
   final sh = structureHeight.clamp(8, croppedCand.height);
@@ -151,8 +159,8 @@ double _inkRatio(Uint8List rgba) {
   for (var i = 0; i < rgba.length; i += 4) {
     final a = rgba[i + 3];
     if (a < 16) continue;
-    final luma =
-        (0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2]).round();
+    final luma = (0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2])
+        .round();
     if (luma < KfqcImageDiff.inkLumaThreshold) ink++;
   }
   return ink / pixels;
@@ -166,19 +174,29 @@ double _inkRatio(Uint8List rgba) {
   // Special square pages: light crop.
   if (width == height) {
     final inset = (height * 0.06).round().clamp(0, height ~/ 4);
-    return _cropRect(rgba, width, height, inset, inset, width - inset, height - inset);
+    return _cropRect(
+      rgba,
+      width,
+      height,
+      inset,
+      inset,
+      width - inset,
+      height - inset,
+    );
   }
 
-  final top = (height *
-          (KfqcPageGeometry.medianTopInsetSvg /
-              KfqcPageGeometry.normalPageHeight))
-      .round()
-      .clamp(0, height ~/ 3);
-  final bottom = (height *
-          (KfqcPageGeometry.medianBottomInsetSvg /
-              KfqcPageGeometry.normalPageHeight))
-      .round()
-      .clamp(0, height ~/ 5);
+  final top =
+      (height *
+              (KfqcPageGeometry.medianTopInsetSvg /
+                  KfqcPageGeometry.normalPageHeight))
+          .round()
+          .clamp(0, height ~/ 3);
+  final bottom =
+      (height *
+              (KfqcPageGeometry.medianBottomInsetSvg /
+                  KfqcPageGeometry.normalPageHeight))
+          .round()
+          .clamp(0, height ~/ 5);
   // Also trim a band for Flutter page-number chrome.
   final bottomExtra = (height * 0.04).round();
   return _cropRect(

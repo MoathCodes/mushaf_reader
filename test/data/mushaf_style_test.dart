@@ -13,10 +13,7 @@ void main() {
       expect(style.ayahStyle, isNull);
       expect(style.ayahStyleModifier, isNotNull);
       expect(style.basmalahStyleModifier, isNotNull);
-      expect(
-        style.ayahStyleModifier!(const TextStyle()).color,
-        Colors.red,
-      );
+      expect(style.ayahStyleModifier!(const TextStyle()).color, Colors.red);
     });
 
     test('passes through non-style fields', () {
@@ -61,9 +58,7 @@ void main() {
     test('chains modifiers for the same element', () {
       final style = MushafStyle.modify(
         ayah: (s) => s.copyWith(color: Colors.red),
-      ).modify(
-        ayah: (s) => s.copyWith(fontWeight: FontWeight.bold),
-      );
+      ).modify(ayah: (s) => s.copyWith(fontWeight: FontWeight.bold));
 
       final merged = style.ayahStyleModifier!(const TextStyle());
       expect(merged.color, Colors.red);
@@ -72,15 +67,12 @@ void main() {
 
     test('preserves explicit TextStyle bases from constructor', () {
       const base = TextStyle(color: Colors.blue);
-      final style = const MushafStyle(ayahStyle: base).modify(
-        ayah: (s) => s.copyWith(fontWeight: FontWeight.w600),
-      );
+      final style = const MushafStyle(
+        ayahStyle: base,
+      ).modify(ayah: (s) => s.copyWith(fontWeight: FontWeight.w600));
 
       expect(style.ayahStyle, base);
-      expect(
-        style.ayahStyleModifier!(base).fontWeight,
-        FontWeight.w600,
-      );
+      expect(style.ayahStyleModifier!(base).fontWeight, FontWeight.w600);
     });
 
     test('updates scale without clearing modifiers', () {

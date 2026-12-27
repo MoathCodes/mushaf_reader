@@ -1,15 +1,26 @@
 import 'package:flutter/material.dart';
-import 'package:mushaf_reader/mushaf_reader.dart';
+import 'package:mushaf_reader/src/core/callbacks.dart';
 import 'package:mushaf_reader/src/core/extensions.dart';
 import 'package:mushaf_reader/src/core/mushaf_page_range_layout.dart';
+import 'package:mushaf_reader/src/data/models/mushaf_style.dart';
+import 'package:mushaf_reader/src/data/models/quran_page.dart';
+import 'package:mushaf_reader/src/data/models/surah.dart';
+import 'package:mushaf_reader/src/data/models/surah_block.dart';
+import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
+import 'package:mushaf_reader/src/presentation/widgets/basmalah_widget.dart';
 import 'package:mushaf_reader/src/presentation/widgets/page_ayah_widget.dart';
+import 'package:mushaf_reader/src/presentation/widgets/surah_header_widget.dart';
 
 /// Shared surah-block rendering for [MushafPage] and [MushafPageRange].
 abstract final class MushafPageSurahBlocks {
+  /// The surah of [block], with its names when [repository] has them.
+  static Surah surahOf(SurahBlock block, IQuranRepository repository) =>
+      repository.getSurahSync(block.surahNumber) ?? block.toSurah();
+
   /// Builds surah headers, optional basmalah, and ayah text for [data].
   static Iterable<Widget> build({
     required QuranPage data,
-    required int pageNumber,
+    required IQuranRepository repository,
     required double width,
     required double scale,
     required TextStyle defaultAyahStyle,
@@ -27,8 +38,6 @@ abstract final class MushafPageSurahBlocks {
     AyahIdLongPressCallback? onAyahLongPress,
     SurahTapCallback? onTapSurahHeader,
     SurahTapCallback? onLongPressSurahHeader,
-    bool addTrailingSpacer = true,
-    IQuranRepository? repository,
     String? basmalahGlyph,
   }) {
     final isRangeMode = selectedAyahIds != null;
@@ -50,8 +59,8 @@ abstract final class MushafPageSurahBlocks {
       if (renderSurahHeader) {
         widgets.addAll([
           SurahHeaderWidget(
-            surahData: block.toSurah(),
-            width: width,
+            surahData: surahOf(block, repository),
+            width: width * 0.8,
             fontSize: basmalahFontSize,
             textStyle:
                 mushafStyle.headerSurahNameStyle ?? mushafStyle.surahNameStyle,
@@ -64,7 +73,7 @@ abstract final class MushafPageSurahBlocks {
             onTap: onTapSurahHeader,
             onLongPress: onLongPressSurahHeader,
           ),
-          SizedBox(height: 12 * scale),
+          SizedBox(height: 8 * scale),
         ]);
       }
 
@@ -87,13 +96,10 @@ abstract final class MushafPageSurahBlocks {
         );
       }
 
-      final compactNewlines = isRangeMode &&
+      final compactNewlines =
+          isRangeMode &&
           !preserveMushafLineBreaks &&
-          MushafPageRangeLayout.shouldCompactNewlines(
-            data,
-            block,
-            selectedIds,
-          );
+          MushafPageRangeLayout.shouldCompactNewlines(data, block, selectedIds);
 
       widgets.add(
         PageAyahWidget(
@@ -105,13 +111,9 @@ abstract final class MushafPageSurahBlocks {
           selectedAyahId: enableAyahHighlight ? selectedAyahId : null,
           removeNewLines: compactNewlines,
           onAyahSelection: onAyahSelection,
-          onAyahLongPress: enableAyahHighlight ? onAyahLongPress : null,
+          onAyahLongPress: onAyahLongPress,
         ),
       );
-
-      if (addTrailingSpacer && data.surahs.last == block) {
-        widgets.add(const Spacer());
-      }
 
       return widgets;
     });

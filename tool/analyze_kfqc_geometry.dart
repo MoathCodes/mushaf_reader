@@ -1,6 +1,7 @@
 #!/usr/bin/env dart
+
 // Analyzes KFQC Hafs SVG/JSON geometry and prints constants for
-// lib/src/core/kfqc_page_geometry.dart.
+// test/goldens/kfqc_page_geometry.dart.
 //
 // Usage (from package root):
 //   dart run tool/analyze_kfqc_geometry.dart
@@ -13,9 +14,7 @@ import 'dart:math' as math;
 
 void main(List<String> args) {
   final root = _packageRoot();
-  final kfqc = Directory(
-    '${root.path}/.research/quran-svg/mushafs/hafs/kfqc',
-  );
+  final kfqc = Directory('${root.path}/.research/quran-svg/mushafs/hafs/kfqc');
   if (!kfqc.existsSync()) {
     stderr.writeln('Missing ${kfqc.path}');
     stderr.writeln(
@@ -66,9 +65,7 @@ void main(List<String> args) {
   stdout.writeln('KFQC geometry (hafs/kfqc)');
   stdout.writeln('  normal viewBox: 345 × 550');
   stdout.writeln('  special pages 1–2: 235 × 235');
-  stdout.writeln(
-    '  flutterReferenceHeight @ width 500: ${500 * 550 / 345}',
-  );
+  stdout.writeln('  flutterReferenceHeight @ width 500: ${500 * 550 / 345}');
   stdout.writeln('  medianLineGapSvg: ${_median(gaps)}');
   stdout.writeln('  medianTopInsetSvg: ${_median(topInsets)}');
   stdout.writeln('  medianBottomInsetSvg: ${_median(bottomInsets)}');

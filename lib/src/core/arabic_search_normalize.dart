@@ -1,26 +1,35 @@
-/// Regex for alef normalization in Arabic search.
-final RegExp kArabicSearchAlefRegex = RegExp('[أإآٱ]');
-
-/// Arabic diacritics (tashkeel) and related marks removed before letter folding.
-final RegExp kArabicSearchDiacriticsRegex = RegExp(
-  r'[\u064B-\u065F\u0670\u06D6-\u06ED]',
-);
-
-/// Normalizes Arabic text for ayah search by removing common variations.
+/// Folds Arabic spelling differences so a search finds what was meant.
 ///
-/// Handles:
-/// - Diacritics (tashkeel)
-/// - Alef variations (أ إ آ ٱ)
-/// - Teh marbuta vs heh (ة → ه)
-/// - Yeh variations (ى → ي)
-/// - Tatweel / kashida (ـ)
-///
-/// Keep aligned with `tawaq/lib/core/text/arabic_search_normalize.dart`.
+/// Removes vowel marks and tatweel, and treats أ إ آ ٱ as ا, ة as ه and ى as ي.
+/// Apply it to both sides of a comparison. It is for matching only: never
+/// show the result as Quran text.
 String normalizeArabicForSearch(String text) {
-  return text
-      .replaceAll(kArabicSearchDiacriticsRegex, '')
-      .replaceAll(kArabicSearchAlefRegex, 'ا')
-      .replaceAll('ة', 'ه')
-      .replaceAll('ى', 'ي')
-      .replaceAll('ـ', '');
+  final buffer = StringBuffer();
+  for (final unit in text.codeUnits) {
+    switch (unit) {
+      // Vowel marks, dagger alef, Quranic marks, tatweel.
+      case (>= 0x064B && <= 0x065F) ||
+          0x0670 ||
+          (>= 0x06D6 && <= 0x06ED) ||
+          0x0640:
+        break;
+      case 0x0622 || 0x0623 || 0x0625 || 0x0671:
+        buffer.writeCharCode(0x0627);
+      case 0x0629:
+        buffer.writeCharCode(0x0647);
+      case 0x0649:
+        buffer.writeCharCode(0x064A);
+      default:
+        buffer.writeCharCode(unit);
+    }
+  }
+  return buffer.toString();
 }
+
+/// Whether [text] contains [query], ignoring Arabic spelling differences.
+bool arabicSearchContains(String text, String query) =>
+    normalizeArabicForSearch(text).contains(normalizeArabicForSearch(query));
+
+/// Whether [text] starts with [query], ignoring Arabic spelling differences.
+bool arabicSearchStartsWith(String text, String query) =>
+    normalizeArabicForSearch(text).startsWith(normalizeArabicForSearch(query));

@@ -3,9 +3,11 @@ import 'package:flutter/widgets.dart';
 import 'package:mushaf_reader/src/core/mushaf_layout.dart';
 import 'package:mushaf_reader/src/data/models/mushaf_style.dart';
 
-/// Fits the complete, naturally laid-out page rather than an assumed aspect.
-/// The transform also maps taps and semantics into the printed page geometry.
+/// Lays the page out at its reference width, then scales it to [viewport].
+///
+/// Taps and screen reader positions follow the scale.
 class MushafPageFit extends SingleChildRenderObjectWidget {
+  /// Fits [child] into [viewport].
   const MushafPageFit({
     required this.viewport,
     required this.scale,
@@ -13,7 +15,10 @@ class MushafPageFit extends SingleChildRenderObjectWidget {
     super.key,
   });
 
+  /// The room for the page.
   final Size viewport;
+
+  /// Limits and zoom.
   final MushafScale scale;
 
   @override
@@ -23,17 +28,15 @@ class MushafPageFit extends SingleChildRenderObjectWidget {
   @override
   void updateRenderObject(
     BuildContext context,
-    covariant _RenderMushafPageFit renderObject,
+    covariant RenderObject renderObject,
   ) {
-    renderObject.configure(viewport, scale);
+    (renderObject as _RenderMushafPageFit).configure(viewport, scale);
   }
 }
 
 class _RenderMushafPageFit extends RenderTransform {
-  _RenderMushafPageFit({required Size viewport, required MushafScale scale})
-    : _viewport = viewport,
-      _scale = scale,
-      super(transform: Matrix4.identity());
+  _RenderMushafPageFit({required this._viewport, required this._scale})
+    : super(transform: Matrix4.identity());
 
   Size _viewport;
   MushafScale _scale;

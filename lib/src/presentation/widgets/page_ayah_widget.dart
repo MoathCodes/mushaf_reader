@@ -1,7 +1,8 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:mushaf_reader/src/data/models/ayah_fragment.dart';
+import 'package:mushaf_reader/src/presentation/mushaf_labels.dart';
+import 'package:mushaf_reader/src/presentation/widgets/ayah_semantics.dart';
 
 /// A widget that displays Ayah text with per-Ayah tap and highlight support.
 ///
@@ -11,14 +12,6 @@ import 'package:mushaf_reader/src/data/models/ayah_fragment.dart';
 /// - Splitting text into individual Ayah spans
 /// - Tap gesture detection for each Ayah
 /// - Highlight styling for the selected Ayah
-///
-/// ## Performance Optimizations
-///
-/// This widget includes several performance optimizations:
-///
-/// - **TextSpan Caching**: Spans are cached and only rebuilt when content changes
-/// - **Gesture Recognizer Reuse**: Tap recognizers are pooled and reused
-/// - **RepaintBoundary**: Isolates repaints for better performance
 ///
 /// ## Usage
 ///
@@ -79,7 +72,7 @@ class PageAyahWidget extends StatefulWidget {
   /// Callback invoked when an Ayah is long pressed.
   ///
   /// Receives the global Ayah ID (1-6236).
-  final Function(int ayahNumber)? onAyahLongPress;
+  final void Function(int ayahNumber)? onAyahLongPress;
 
   /// The currently selected Ayah ID, or `null` if none is selected.
   final int? selectedAyahId;
@@ -109,170 +102,108 @@ class PageAyahWidget extends StatefulWidget {
 }
 
 class _PageAyahWidgetState extends State<PageAyahWidget> {
-  /// Cache for tap gesture recognizers.
-  final Map<int, TapGestureRecognizer> _tapRecognizers = {};
-
-  /// Cache for long press gesture recognizers.
-  final Map<int, LongPressGestureRecognizer> _longPressRecognizers = {};
-
-  /// Tracks whether a long press was triggered (to differentiate from tap).
-  final Map<int, bool> _longPressTriggered = {};
-
-  /// Cached text spans for the current content.
-  List<InlineSpan>? _cachedSpans;
-
-  /// The fullText used to build [_cachedSpans].
-  String? _cachedFullText;
-
-  /// The selected Ayah ID used to build [_cachedSpans].
-  int? _cachedSelectedAyah;
-
-  /// The style used to build [_cachedSpans].
-  TextStyle? _cachedStyle;
-
-  /// The active style used to build [_cachedSpans].
-  TextStyle? _cachedActiveStyle;
-
-  /// The ayah fragments used to build [_cachedSpans].
-  List<AyahFragment>? _cachedAyahs;
-
-  /// Whether newlines were stripped when building [_cachedSpans].
-  bool? _cachedRemoveNewLines;
-
-  @override
-  Widget build(BuildContext context) {
-    // Check if we need to rebuild spans
-    if (_cachedSpans == null ||
-        _cachedFullText != widget.fullText ||
-        _cachedSelectedAyah != widget.selectedAyahId ||
-        _cachedStyle != widget.style ||
-        _cachedActiveStyle != widget.activeStyle ||
-        _cachedRemoveNewLines != widget.removeNewLines ||
-        !listEquals(_cachedAyahs, widget.ayahs)) {
-      _cachedAyahs = widget.ayahs;
-      _buildSpans();
-    }
-
-    return RepaintBoundary(
-      child: RichText(
-        textDirection: TextDirection.rtl,
-        textAlign: TextAlign.center,
-        locale: const Locale('ar'),
-        text: TextSpan(children: _cachedSpans!),
-      ),
-    );
-  }
+  final Map<int, _AyahRecognizer> _recognizers = {};
 
   @override
   void dispose() {
-    // Dispose all gesture recognizers to prevent memory leaks
-    for (final recognizer in _tapRecognizers.values) {
+    for (final recognizer in _recognizers.values) {
       recognizer.dispose();
     }
-    _tapRecognizers.clear();
-    for (final recognizer in _longPressRecognizers.values) {
-      recognizer.dispose();
-    }
-    _longPressRecognizers.clear();
-    _longPressTriggered.clear();
     super.dispose();
   }
 
-  /// Builds TextSpan children for each Ayah fragment.
-  ///
-  /// Uses TapGestureRecognizer for tap detection and
-  /// LongPressGestureRecognizer for long press detection.
-  void _buildSpans() {
-    final currentAyahIds = widget.ayahs.map((f) => f.ayahId).toSet();
+  void _tap(int ayahId) => widget.onAyahSelection?.call(ayahId);
+  void _longPress(int ayahId) => widget.onAyahLongPress?.call(ayahId);
 
-    for (final id in _tapRecognizers.keys.toList()) {
-      if (!currentAyahIds.contains(id)) {
-        _tapRecognizers.remove(id)?.dispose();
+  @override
+  Widget build(BuildContext context) {
+    final canTap = widget.enableHighlight && widget.onAyahSelection != null;
+    final canLongPress =
+        widget.enableHighlight && widget.onAyahLongPress != null;
+    final labels = MushafLabels.of(context);
+
+    final shown = {for (final ayah in widget.ayahs) ayah.ayahId};
+    _recognizers.removeWhere((ayahId, recognizer) {
+      if (shown.contains(ayahId)) return false;
+      recognizer.dispose();
+      return true;
+    });
+
+    final spans = <TextSpan>[];
+    final nodes = <AyahSemanticsNode>[];
+    var offset = 0;
+    for (final ayah in widget.ayahs) {
+      final id = ayah.ayahId;
+      final selected = widget.selectedAyahId == id;
+      var text = widget.fullText.substring(ayah.start, ayah.end);
+      if (widget.removeNewLines) text = text.replaceAll('\n', '');
+
+      _AyahRecognizer? recognizer;
+      if (canTap || canLongPress) {
+        recognizer = _recognizers.putIfAbsent(id, _AyahRecognizer.new)
+          ..tap.onTap = canTap ? () => _tap(id) : null
+          ..longPress.onLongPress = canLongPress ? () => _longPress(id) : null;
       }
-    }
-    for (final id in _longPressRecognizers.keys.toList()) {
-      if (!currentAyahIds.contains(id)) {
-        _longPressRecognizers.remove(id)?.dispose();
-        _longPressTriggered.remove(id);
-      }
-    }
-
-    final spans = <InlineSpan>[];
-
-    for (final frag in widget.ayahs) {
-      final textSlice = widget.fullText.substring(frag.start, frag.end);
-      final text = widget.removeNewLines
-          ? textSlice.replaceAll('\n', '')
-          : textSlice;
-
-      GestureRecognizer? recognizer;
-
-      if (widget.enableHighlight) {
-        if (widget.onAyahLongPress != null) {
-          // When both tap and long press are needed, use LongPressGestureRecognizer
-          // and treat onLongPressUp (short press release) as a tap
-          final ayahId = frag.ayahId;
-          final longPressRecognizer = _longPressRecognizers.putIfAbsent(
-            ayahId,
-            () => LongPressGestureRecognizer(),
-          );
-
-          longPressRecognizer
-            ..onLongPressDown = (_) {
-              _longPressTriggered[ayahId] = false;
-            }
-            ..onLongPress = () {
-              _longPressTriggered[ayahId] = true;
-              widget.onAyahLongPress!(ayahId);
-            }
-            ..onLongPressUp = () {
-              // If long press wasn't triggered, treat this as a tap
-              if (_longPressTriggered[ayahId] != true) {
-                widget.onAyahSelection?.call(ayahId);
-              }
-            }
-            ..onLongPressCancel = () {
-              _longPressTriggered[ayahId] = false;
-            };
-
-          recognizer = longPressRecognizer;
-        } else {
-          // Only tap needed - use TapGestureRecognizer
-          final tapRecognizer = _tapRecognizers.putIfAbsent(
-            frag.ayahId,
-            () => TapGestureRecognizer(),
-          );
-          tapRecognizer.onTap = () => widget.onAyahSelection?.call(frag.ayahId);
-          recognizer = tapRecognizer;
-        }
-      }
-
       spans.add(
         TextSpan(
           text: text,
-          style: widget.selectedAyahId == frag.ayahId
-              ? widget.activeStyle ?? widget.style
-              : widget.style,
+          style: selected ? widget.activeStyle ?? widget.style : widget.style,
           recognizer: recognizer,
+        ),
+      );
+      nodes.add(
+        AyahSemanticsNode(
+          start: offset,
+          end: offset += text.length,
+          label: labels.ayah(ayah.numberInSurah ?? id, ayah.spokenText),
+          selected: canTap ? selected : null,
+          onTap: canTap ? () => _tap(id) : null,
+          onLongPress: canLongPress ? () => _longPress(id) : null,
         ),
       );
     }
 
-    _cachedSpans = spans;
-    _cachedFullText = widget.fullText;
-    _cachedSelectedAyah = widget.selectedAyahId;
-    _cachedStyle = widget.style;
-    _cachedActiveStyle = widget.activeStyle;
-    _cachedRemoveNewLines = widget.removeNewLines;
+    return RepaintBoundary(
+      child: AyahSemantics(
+        nodes: nodes,
+        child: RichText(
+          textDirection: TextDirection.rtl,
+          textAlign: TextAlign.center,
+          locale: const Locale('ar'),
+          text: TextSpan(children: spans),
+        ),
+      ),
+    );
   }
 }
 
-/// Test-only accessors for [PageAyahWidget] gesture recognizer pools.
-@visibleForTesting
-extension PageAyahWidgetTestState on State<PageAyahWidget> {
-  int get testTapRecognizerCount =>
-      (this as _PageAyahWidgetState)._tapRecognizers.length;
+/// Listens for a tap and a long press on the same verse.
+///
+/// A [TextSpan] takes one recognizer, so this hands each touch to two. They
+/// compete the way they do in a [GestureDetector].
+class _AyahRecognizer extends GestureRecognizer {
+  final tap = TapGestureRecognizer();
+  final longPress = LongPressGestureRecognizer();
 
-  int get testLongPressRecognizerCount =>
-      (this as _PageAyahWidgetState)._longPressRecognizers.length;
+  @override
+  void addPointer(PointerDownEvent event) {
+    tap.addPointer(event);
+    longPress.addPointer(event);
+  }
+
+  @override
+  void acceptGesture(int pointer) {}
+
+  @override
+  void rejectGesture(int pointer) {}
+
+  @override
+  String get debugDescription => 'ayah';
+
+  @override
+  void dispose() {
+    tap.dispose();
+    longPress.dispose();
+    super.dispose();
+  }
 }

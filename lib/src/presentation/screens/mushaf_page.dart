@@ -1,12 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:mushaf_reader/mushaf_reader.dart';
-import 'package:mushaf_reader/src/core/extensions.dart';
+import 'package:mushaf_reader/src/core/callbacks.dart';
+import 'package:mushaf_reader/src/core/fonts.dart';
+import 'package:mushaf_reader/src/core/mushaf_constants.dart';
 import 'package:mushaf_reader/src/core/mushaf_layout.dart';
-import 'package:mushaf_reader/src/data/repository/hive_quran_repo.dart';
+import 'package:mushaf_reader/src/data/models/mushaf_style.dart';
+import 'package:mushaf_reader/src/data/models/quran_page.dart';
+import 'package:mushaf_reader/src/data/repository/bundled_quran_repository.dart';
 import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
+import 'package:mushaf_reader/src/logic/mushaf_reader_controller.dart';
+import 'package:mushaf_reader/src/presentation/mushaf_error_view.dart';
+import 'package:mushaf_reader/src/presentation/mushaf_labels.dart';
 import 'package:mushaf_reader/src/presentation/mushaf_loading.dart';
+import 'package:mushaf_reader/src/presentation/quran_data_builder.dart';
+import 'package:mushaf_reader/src/presentation/widgets/juz_widget.dart';
 import 'package:mushaf_reader/src/presentation/widgets/mushaf_page_fit.dart';
 import 'package:mushaf_reader/src/presentation/widgets/mushaf_page_surah_blocks.dart';
+import 'package:mushaf_reader/src/presentation/widgets/page_number_widget.dart';
+import 'package:mushaf_reader/src/presentation/widgets/surah_name_widget.dart';
 
 /// A widget that displays a single page of the Mushaf (Quran).
 ///
@@ -16,11 +26,6 @@ import 'package:mushaf_reader/src/presentation/widgets/mushaf_page_surah_blocks.
 /// - Ayah text with highlighting support
 /// - Page number
 /// - Juz indicator
-///
-/// ## Prerequisites
-///
-/// Call [MushafReaderLibrary.ensureInitialized] once before building this
-/// widget (typically in `main()`).
 ///
 /// ## Basic Usage
 ///
@@ -39,24 +44,20 @@ import 'package:mushaf_reader/src/presentation/widgets/mushaf_page_surah_blocks.
 /// MushafPage(
 ///   page: 1,
 ///   style: MushafStyle(
-///     highlightColor: Colors.amber.withOpacity(0.3),
+///     highlightColor: Colors.amber.withValues(alpha: 0.3),
 ///     backgroundColor: Color(0xFFFFFBF0),
 ///   ),
 /// )
 /// ```
 ///
-/// ## With External Controller
+/// ## With a controller
 ///
 /// ```dart
 /// final controller = MushafReaderController();
 ///
-/// MushafPage(
-///   page: 1,
-///   controller: controller,
-/// )
+/// MushafPage(page: 1, controller: controller)
 ///
-/// // Highlight an ayah programmatically
-/// controller.selectAyah(7);
+/// controller.selectAyah(7); // Highlights verse 7.
 /// ```
 ///
 /// ## In a PageView (prefer MushafReader widget)
@@ -72,9 +73,12 @@ import 'package:mushaf_reader/src/presentation/widgets/mushaf_page_surah_blocks.
 ///
 /// The widget measures the complete rendered page at its reference width,
 /// including headers and the page number, then scales uniformly to the pane
-/// (`contain` by default so the full page is visible without scrolling). Optional
-/// [MushafScale.readingBoost] may grow the page up to width-fit (vertical
-/// scroll only — never horizontal).
+/// so that all of it is visible without scrolling. A [MushafScale.readingBoost]
+/// above 1 grows the page up to the full width, and it then scrolls up and
+/// down, never sideways.
+///
+/// The system's text size does not apply to the page: its lines are fixed, like
+/// a printed page. Use [MushafScale.readingBoost] for zoom.
 ///
 /// See also:
 /// - [MushafReaderController], for navigation and data access
@@ -86,8 +90,8 @@ class MushafPage extends StatefulWidget {
 
   /// The unified controller for data access and selection state.
   ///
-  /// If not provided, an internal repository is used for data access
-  /// and selection state is managed internally.
+  /// Without one, the page uses the package's own Quran data and keeps track of
+  /// the highlighted ayah itself.
   final MushafReaderController? controller;
 
   /// Widget to show while the page is loading.
@@ -98,7 +102,14 @@ class MushafPage extends StatefulWidget {
   /// `FCircularProgress.loader()`.
   final Widget? loadingWidget;
 
-  /// Callback invoked when an Ayah is tapped.
+  /// Shown when the page could not be loaded.
+  ///
+  /// Defaults to a line of text and a button that tries again.
+  final MushafErrorBuilder? errorBuilder;
+
+  /// Called when an ayah is tapped. You then decide what to highlight.
+  ///
+  /// Without it, a tap highlights the ayah and a second tap clears it.
   ///
   /// Receives the global ayah id (1–6236). For a full [Ayah] model, use
   /// [MushafReader.onAyahTap] or fetch via [MushafReaderController.getAyah].
@@ -156,6 +167,7 @@ class MushafPage extends StatefulWidget {
     required this.page,
     this.controller,
     this.loadingWidget,
+    this.errorBuilder,
     this.onAyahIdTap,
     this.onAyahIdLongPress,
     this.style,
@@ -168,7 +180,10 @@ class MushafPage extends StatefulWidget {
     this.hideHeader,
     this.enableAyahHighlight = true,
     this.keepAlive = false,
-  });
+  }) : assert(
+         page >= 1 && page <= MushafConstants.pageCount,
+         'page must be 1 to 604',
+       );
 
   @override
   State<MushafPage> createState() => _MushafPageState();
@@ -176,305 +191,195 @@ class MushafPage extends StatefulWidget {
 
 class _MushafPageState extends State<MushafPage>
     with AutomaticKeepAliveClientMixin {
-  late IQuranRepository _repository;
-  MushafReaderController? _controller;
-  bool _ownsRepository = false;
+  /// The highlighted ayah when there is no controller to keep it.
+  int? _ownSelection;
 
-  /// Tracks which ayah is currently selected for highlighting
-  int? _selectedAyahId;
+  IQuranRepository get _repository =>
+      widget.controller?.repository ?? BundledQuranRepository.shared;
 
-  QuranPage? _pageData;
-
-  /// Drops stale async results when [page] changes mid-load.
-  int _loadGeneration = 0;
+  int? get _selectedAyahId => widget.controller == null
+      ? _ownSelection
+      : widget.controller!.selectedAyahId;
 
   @override
   bool get wantKeepAlive => widget.keepAlive;
 
   @override
-  Widget build(BuildContext context) {
-    super.build(context); // Required for AutomaticKeepAliveClientMixin
-
-    if (_pageData == null) {
-      return widget.loadingWidget ?? MushafLoading.none;
-    }
-
-    return _buildPageContent(_pageData!);
-  }
-
-  @override
   void didUpdateWidget(MushafPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.controller != oldWidget.controller) {
-      if (_ownsRepository) {
-        _repository.dispose();
-        _ownsRepository = false;
-      }
-      _controller = widget.controller;
-      if (_controller != null) {
-        _repository = _controller!.repository;
-      } else {
-        _repository = HiveQuranRepository.acquire();
-        _ownsRepository = true;
-      }
-    }
-
-    if (widget.keepAlive != oldWidget.keepAlive) {
-      updateKeepAlive();
-    }
-
-    if (widget.page != oldWidget.page) {
-      _pageData = _repository.peekCachedPage(widget.page);
-      if (_pageData == null) {
-        _loadPageData();
-      }
-    }
+    if (widget.keepAlive != oldWidget.keepAlive) updateKeepAlive();
   }
 
-  @override
-  void dispose() {
-    if (_ownsRepository) {
-      _repository.dispose();
-    }
-    super.dispose();
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = widget.controller;
-    if (_controller != null) {
-      _repository = _controller!.repository;
+  void _onAyahTap(int ayahId) {
+    if (widget.onAyahIdTap case final onTap?) return onTap(ayahId);
+    final selection = _selectedAyahId == ayahId ? null : ayahId;
+    if (widget.controller case final controller?) {
+      controller.selectAyah(selection);
     } else {
-      _repository = HiveQuranRepository.acquire();
-      _ownsRepository = true;
-    }
-    _pageData = _repository.peekCachedPage(widget.page);
-    if (_pageData == null) {
-      _loadPageData();
+      setState(() => _ownSelection = selection);
     }
   }
 
-  /// Builds the page header with Surah name and Juz indicator.
-  Widget _buildHeader(
-    QuranPage data,
-    double width,
-    double fontSize,
-    MushafStyle style,
-  ) {
-    return SizedBox(
-      width: width,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          if (data.surahs.isNotEmpty)
-            SurahNameWidget(
-              surahData: data.surahs.first.toSurah(),
-              fontSize: fontSize,
-              textStyle: style.surahNameStyle,
-              styleModifier: style.surahNameStyleModifier,
-              onTap: widget.onTapSurahName,
-              onLongPress: widget.onLongPressSurahName,
-            ),
-          JuzWidget(
-            number: data.juzNumber,
-            fontSize: fontSize + 20,
-            textStyle: style.juzStyle,
-            styleModifier: style.juzStyleModifier,
-            onTap: widget.onTapJuz,
-            onLongPress: widget.onLongPressJuz,
-            repository: _repository,
-            juzData: _controller?.getJuzSync(data.juzNumber),
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return QuranDataBuilder<QuranPage>(
+      request: widget.page,
+      repository: _repository,
+      peek: (repository) => repository.peekCachedPage(widget.page),
+      load: (repository) => repository.getPage(widget.page),
+      loading: widget.loadingWidget ?? MushafLoading.none,
+      errorBuilder: widget.errorBuilder ?? MushafErrorView.builder,
+      builder: (context, data) => MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.noScaling, boldText: false),
+        child: Semantics(
+          container: true,
+          explicitChildNodes: true,
+          label: MushafLabels.of(context).page(widget.page),
+          child: LayoutBuilder(
+            builder: (context, constraints) => _page(data, constraints),
           ),
-        ],
+        ),
       ),
     );
   }
 
-  /// Fits the whole printed page, including all headers and its footer.
-  Widget _buildPageContent(QuranPage data) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final style = widget.style ?? const MushafStyle();
-        final scale = style.scale;
-        final width = constraints.maxWidth.isFinite
-            ? constraints.maxWidth
-            : scale.referenceWidth;
-        final height = constraints.maxHeight;
-        final fixedFonts =
-            scale.ayahFontSize != null ||
-            scale.basmalahFontSize != null ||
-            scale.pageNumberFontSize != null;
-        // Literal font overrides opt out of uniform page scaling. Keep their
-        // pixel sizes and allow the complete page to scroll when needed.
-        final layoutScale = fixedFonts
-            ? resolvePageScale(
-                scaleConfig: scale,
-                availableWidth: width,
-                availableHeight: height,
-              )
-            : 1.0;
-        final layoutWidth = fixedFonts ? width : scale.referenceWidth;
-        final ayahFontSize = scale.getAyahFontSize(layoutScale);
-        final basmalahFontSize = scale.getBasmalahFontSize(layoutScale);
-        final defaultAyahStyle = MushafTextStyleMerger.mergeAyahStyle(
-          userStyle: style.ayahStyle,
-          modifier: style.ayahStyleModifier,
-          pageNumber: widget.page,
-          baseSize: ayahFontSize,
-        );
-        final activeStyle =
-            style.activeAyahStyle != null ||
-                style.activeAyahStyleModifier != null
-            ? MushafTextStyleMerger.mergeAyahStyle(
-                userStyle: style.activeAyahStyle,
-                modifier: style.activeAyahStyleModifier,
-                pageNumber: widget.page,
-                baseSize: ayahFontSize,
-              )
-            : defaultAyahStyle.copyWith(backgroundColor: style.highlightColor);
-        Widget blocks() => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ..._buildSurahBlocks(
-              data,
-              layoutWidth,
-              layoutScale,
-              defaultAyahStyle,
-              activeStyle,
-              style,
-              basmalahFontSize,
-              addTrailingSpacer: false,
-              repository: _repository,
-              basmalahGlyph: _controller?.basmalah,
-            ),
-          ],
-        );
-        final page = Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (widget.hideHeader != true)
-              _buildHeader(data, layoutWidth, basmalahFontSize, style),
-            const SizedBox(height: 8),
-            if (widget.enableAyahHighlight && _controller != null)
-              ListenableBuilder(
-                listenable: _controller!.selection,
-                builder: (context, _) => blocks(),
-              )
-            else
-              blocks(),
-            PageNumberWidget(
-              page: widget.page,
-              fontSize: scale.getPageNumberFontSize(layoutScale),
-              textStyle: style.pageNumberStyle,
-              styleModifier: style.pageNumberStyleModifier,
-            ),
-          ],
-        );
-        final content = SingleChildScrollView(
-          physics: const ClampingScrollPhysics(),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: height.isFinite ? height : 0,
-            ),
-            child: fixedFonts
-                ? SizedBox(width: width, child: page)
-                : MushafPageFit(
-                    viewport: Size(width, height),
-                    scale: scale,
-                    child: page,
-                  ),
-          ),
-        );
-        return style.backgroundColor == null
-            ? content
-            : ColoredBox(color: style.backgroundColor!, child: content);
-      },
-    );
-  }
+  Widget _page(QuranPage data, BoxConstraints constraints) {
+    final style = widget.style ?? const MushafStyle();
+    final scale = style.scale;
+    final width = constraints.maxWidth.isFinite
+        ? constraints.maxWidth
+        : scale.referenceWidth;
+    final height = constraints.maxHeight;
 
-  /// Builds all Surah blocks with headers, Basmalah, and Ayah text.
-  Iterable<Widget> _buildSurahBlocks(
-    QuranPage data,
-    double width,
-    double scale,
-    TextStyle defaultAyahStyle,
-    TextStyle activeStyle,
-    MushafStyle mushafStyle,
-    double basmalahFontSize, {
-    bool addTrailingSpacer = true,
-    IQuranRepository? repository,
-    String? basmalahGlyph,
-  }) {
-    return MushafPageSurahBlocks.build(
-      data: data,
+    // Font sizes in pixels rule out scaling the page as a whole. Such a page
+    // scrolls when it is too tall.
+    final fixedFonts =
+        scale.ayahFontSize != null ||
+        scale.basmalahFontSize != null ||
+        scale.pageNumberFontSize != null;
+    final layoutScale = fixedFonts
+        ? resolvePageScale(
+            scaleConfig: scale,
+            availableWidth: width,
+            availableHeight: height,
+          )
+        : 1.0;
+    final layoutWidth = fixedFonts ? width : scale.referenceWidth;
+
+    final ayahFontSize = scale.getAyahFontSize(layoutScale);
+    final ayahStyle = MushafTextStyleMerger.mergeAyahStyle(
+      userStyle: style.ayahStyle,
+      modifier: style.ayahStyleModifier,
       pageNumber: widget.page,
-      width: width,
-      scale: scale,
-      defaultAyahStyle: defaultAyahStyle,
-      activeStyle: activeStyle,
-      mushafStyle: mushafStyle,
-      basmalahFontSize: basmalahFontSize,
-      enableAyahHighlight: widget.enableAyahHighlight,
-      addTrailingSpacer: addTrailingSpacer,
-      repository: repository,
-      basmalahGlyph: basmalahGlyph,
-      selectedAyahId: widget.enableAyahHighlight
-          ? (_controller?.selectedAyahId ?? _selectedAyahId)
-          : null,
-      onAyahSelection: (ayahId) {
-        if (!widget.enableAyahHighlight) return;
-
-        // When the host provides a tap callback, delegate selection to it alone.
-        if (widget.onAyahIdTap != null) {
-          widget.onAyahIdTap!(ayahId);
-          return;
-        }
-
-        final currentSelection = _controller?.selectedAyahId ?? _selectedAyahId;
-        if (currentSelection == ayahId) {
-          if (_controller != null) {
-            _controller!.clearSelection();
-          } else {
-            setState(() => _selectedAyahId = null);
-          }
-        } else {
-          if (_controller != null) {
-            _controller!.selectAyah(ayahId);
-          } else {
-            setState(() => _selectedAyahId = ayahId);
-          }
-        }
-      },
-      onAyahLongPress: widget.enableAyahHighlight
-          ? widget.onAyahIdLongPress
-          : null,
-      onTapSurahHeader: widget.onTapSurahHeader,
-      onLongPressSurahHeader: widget.onLongPressSurahHeader,
+      baseSize: ayahFontSize,
     );
+    final activeStyle =
+        style.activeAyahStyle != null || style.activeAyahStyleModifier != null
+        ? MushafTextStyleMerger.mergeAyahStyle(
+            userStyle: style.activeAyahStyle,
+            modifier: style.activeAyahStyleModifier,
+            pageNumber: widget.page,
+            baseSize: ayahFontSize,
+          )
+        : ayahStyle.copyWith(backgroundColor: style.highlightColor);
+
+    Widget text() => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ...MushafPageSurahBlocks.build(
+          data: data,
+          repository: _repository,
+          width: layoutWidth,
+          scale: layoutScale,
+          defaultAyahStyle: ayahStyle,
+          activeStyle: activeStyle,
+          mushafStyle: style,
+          basmalahFontSize: scale.getBasmalahFontSize(layoutScale),
+          basmalahGlyph: widget.controller?.basmalah,
+          enableAyahHighlight: widget.enableAyahHighlight,
+          selectedAyahId: _selectedAyahId,
+          onAyahSelection: _onAyahTap,
+          onAyahLongPress: widget.onAyahIdLongPress,
+          onTapSurahHeader: widget.onTapSurahHeader,
+          onLongPressSurahHeader: widget.onLongPressSurahHeader,
+        ),
+      ],
+    );
+
+    final page = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (widget.hideHeader != true)
+          SizedBox(width: layoutWidth, child: _header(data, layoutScale)),
+        const SizedBox(height: 8),
+        if (widget.enableAyahHighlight && widget.controller != null)
+          ListenableBuilder(
+            listenable: widget.controller!.selection,
+            builder: (context, _) => text(),
+          )
+        else
+          text(),
+        // The page as a whole already carries its number.
+        ExcludeSemantics(
+          child: PageNumberWidget(
+            page: widget.page,
+            fontSize: scale.getPageNumberFontSize(layoutScale),
+            textStyle: style.pageNumberStyle,
+            styleModifier: style.pageNumberStyleModifier,
+          ),
+        ),
+      ],
+    );
+
+    final content = SingleChildScrollView(
+      physics: const ClampingScrollPhysics(),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: height.isFinite ? height : 0),
+        child: fixedFonts
+            ? SizedBox(width: width, child: page)
+            : MushafPageFit(
+                viewport: Size(width, height),
+                scale: scale,
+                child: page,
+              ),
+      ),
+    );
+    return style.backgroundColor == null
+        ? content
+        : ColoredBox(color: style.backgroundColor!, child: content);
   }
 
-  Future<void> _loadPageData() async {
-    final generation = ++_loadGeneration;
-    final page = widget.page;
-
-    final cached = _repository.peekCachedPage(page);
-    if (cached != null) {
-      if (!mounted || generation != _loadGeneration || widget.page != page) {
-        return;
-      }
-      setState(() => _pageData = cached);
-      return;
-    }
-
-    try {
-      final data = await _repository.getPage(page);
-      if (!mounted || generation != _loadGeneration || widget.page != page) {
-        return;
-      }
-      setState(() => _pageData = data);
-    } catch (e) {
-      debugPrint('Error loading page $page: $e');
-    }
+  /// The surah name and the juz, above the text.
+  Widget _header(QuranPage data, double scale) {
+    final style = widget.style ?? const MushafStyle();
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        if (data.surahs.isNotEmpty)
+          SurahNameWidget(
+            surahData: MushafPageSurahBlocks.surahOf(
+              data.surahs.first,
+              _repository,
+            ),
+            fontSize: 16 * scale,
+            textStyle: style.surahNameStyle,
+            styleModifier: style.surahNameStyleModifier,
+            onTap: widget.onTapSurahName,
+            onLongPress: widget.onLongPressSurahName,
+          ),
+        JuzWidget(
+          number: data.juzNumber,
+          repository: _repository,
+          fontSize: 32 * scale,
+          textStyle: style.juzStyle,
+          styleModifier: style.juzStyleModifier,
+          onTap: widget.onTapJuz,
+          onLongPress: widget.onLongPressJuz,
+        ),
+      ],
+    );
   }
 }

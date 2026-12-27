@@ -1,5 +1,4 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:mushaf_reader/src/data/models/page_line.dart';
 import 'package:mushaf_reader/src/data/models/surah_block.dart';
 
 part 'quran_page.freezed.dart';
@@ -9,7 +8,6 @@ part 'quran_page.freezed.dart';
 ///
 /// This model contains everything needed to render a Mushaf page, including:
 /// - The concatenated glyph text for all Ayahs on the page
-/// - Line-by-line layout information for text positioning
 /// - Surah blocks with their headers and Ayah fragments
 /// - Metadata like page number and Juz number
 ///
@@ -18,10 +16,8 @@ part 'quran_page.freezed.dart';
 ///
 /// ## Layout Structure
 ///
-/// A page consists of:
-/// 1. **Lines**: Horizontal divisions of text with start/end character indices
-/// 2. **Surah Blocks**: Groups of Ayahs belonging to the same Surah, which may
-///    include a header and Basmalah if the Surah starts on this page
+/// A page consists of surah blocks: groups of ayahs from the same surah, which
+/// may include a header and basmalah if the surah starts on this page.
 ///
 /// ## Example
 ///
@@ -37,7 +33,6 @@ part 'quran_page.freezed.dart';
 /// ```
 ///
 /// See also:
-/// - [PageLine], for line layout details
 /// - [SurahBlock], for Surah-level organization
 /// - [MushafPage], the widget that renders this model
 @freezed
@@ -51,21 +46,13 @@ abstract class QuranPage with _$QuranPage {
 
     /// The complete QCF4-encoded glyph text for all content on this page.
     ///
-    /// This is a concatenation of all Ayah texts on the page, in order.
-    /// Use this with [lines] and [surahs] to extract specific portions.
+    /// This is a concatenation of all Ayah texts on the page, in order. A `\n`
+    /// marks the end of a printed line.
+    /// Use this with [surahs] to extract specific portions.
     ///
     /// Render this text using the font returned by
     /// `MushafFonts.forPage(pageNumber)`.
     required String glyphText,
-
-    /// Line-by-line layout information for the page.
-    ///
-    /// Each [PageLine] contains:
-    /// - Character start/end indices into [glyphText]
-    /// - Ayah fragments that appear on that line
-    ///
-    /// Lines are ordered from top to bottom of the page.
-    required List<PageLine> lines,
 
     /// Surah blocks present on this page.
     ///

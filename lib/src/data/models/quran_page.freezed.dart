@@ -20,19 +20,13 @@ mixin _$QuranPage {
 /// Based on the Madinah Mushaf standard which has 604 pages total.
  int get pageNumber;/// The complete QCF4-encoded glyph text for all content on this page.
 ///
-/// This is a concatenation of all Ayah texts on the page, in order.
-/// Use this with [lines] and [surahs] to extract specific portions.
+/// This is a concatenation of all Ayah texts on the page, in order. A `\n`
+/// marks the end of a printed line.
+/// Use this with [surahs] to extract specific portions.
 ///
 /// Render this text using the font returned by
 /// `MushafFonts.forPage(pageNumber)`.
- String get glyphText;/// Line-by-line layout information for the page.
-///
-/// Each [PageLine] contains:
-/// - Character start/end indices into [glyphText]
-/// - Ayah fragments that appear on that line
-///
-/// Lines are ordered from top to bottom of the page.
- List<PageLine> get lines;/// Surah blocks present on this page.
+ String get glyphText;/// Surah blocks present on this page.
 ///
 /// A page may contain one or more Surahs. Each [SurahBlock] contains:
 /// - Surah identification and header glyph
@@ -56,20 +50,20 @@ $QuranPageCopyWith<QuranPage> get copyWith => _$QuranPageCopyWithImpl<QuranPage>
 @override
 bool operator ==(Object other) {
   final _this = this as QuranPage;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is QuranPage&&(identical(other.pageNumber, _this.pageNumber) || other.pageNumber == _this.pageNumber)&&(identical(other.glyphText, _this.glyphText) || other.glyphText == _this.glyphText)&&const DeepCollectionEquality().equals(other.lines, _this.lines)&&const DeepCollectionEquality().equals(other.surahs, _this.surahs)&&(identical(other.juzNumber, _this.juzNumber) || other.juzNumber == _this.juzNumber));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is QuranPage&&(identical(other.pageNumber, _this.pageNumber) || other.pageNumber == _this.pageNumber)&&(identical(other.glyphText, _this.glyphText) || other.glyphText == _this.glyphText)&&const DeepCollectionEquality().equals(other.surahs, _this.surahs)&&(identical(other.juzNumber, _this.juzNumber) || other.juzNumber == _this.juzNumber));
 }
 
 
 @override
 int get hashCode {
   final _this = this as QuranPage;
-  return Object.hash(runtimeType,_this.pageNumber,_this.glyphText,const DeepCollectionEquality().hash(_this.lines),const DeepCollectionEquality().hash(_this.surahs),_this.juzNumber);
+  return Object.hash(runtimeType,_this.pageNumber,_this.glyphText,const DeepCollectionEquality().hash(_this.surahs),_this.juzNumber);
 }
 
 @override
 String toString() {
   final _this = this as QuranPage;
-  return 'QuranPage(pageNumber: ${_this.pageNumber}, glyphText: ${_this.glyphText}, lines: ${_this.lines}, surahs: ${_this.surahs}, juzNumber: ${_this.juzNumber})';
+  return 'QuranPage(pageNumber: ${_this.pageNumber}, glyphText: ${_this.glyphText}, surahs: ${_this.surahs}, juzNumber: ${_this.juzNumber})';
 }
 
 
@@ -80,7 +74,7 @@ abstract mixin class $QuranPageCopyWith<$Res>  {
   factory $QuranPageCopyWith(QuranPage value, $Res Function(QuranPage) _then) = _$QuranPageCopyWithImpl;
 @useResult
 $Res call({
- int pageNumber, String glyphText, List<PageLine> lines, List<SurahBlock> surahs, int juzNumber
+ int pageNumber, String glyphText, List<SurahBlock> surahs, int juzNumber
 });
 
 
@@ -97,12 +91,11 @@ class _$QuranPageCopyWithImpl<$Res>
 
 /// Create a copy of QuranPage
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? pageNumber = null,Object? glyphText = null,Object? lines = null,Object? surahs = null,Object? juzNumber = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? pageNumber = null,Object? glyphText = null,Object? surahs = null,Object? juzNumber = null,}) {
   return _then(QuranPage(
 pageNumber: null == pageNumber ? _self.pageNumber : pageNumber // ignore: cast_nullable_to_non_nullable
 as int,glyphText: null == glyphText ? _self.glyphText : glyphText // ignore: cast_nullable_to_non_nullable
-as String,lines: null == lines ? _self.lines : lines // ignore: cast_nullable_to_non_nullable
-as List<PageLine>,surahs: null == surahs ? _self.surahs : surahs // ignore: cast_nullable_to_non_nullable
+as String,surahs: null == surahs ? _self.surahs : surahs // ignore: cast_nullable_to_non_nullable
 as List<SurahBlock>,juzNumber: null == juzNumber ? _self.juzNumber : juzNumber // ignore: cast_nullable_to_non_nullable
 as int,
   ));
@@ -189,10 +182,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int pageNumber,  String glyphText,  List<PageLine> lines,  List<SurahBlock> surahs,  int juzNumber)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int pageNumber,  String glyphText,  List<SurahBlock> surahs,  int juzNumber)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _QuranPage() when $default != null:
-return $default(_that.pageNumber,_that.glyphText,_that.lines,_that.surahs,_that.juzNumber);case _:
+return $default(_that.pageNumber,_that.glyphText,_that.surahs,_that.juzNumber);case _:
   return orElse();
 
 }
@@ -210,10 +203,10 @@ return $default(_that.pageNumber,_that.glyphText,_that.lines,_that.surahs,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int pageNumber,  String glyphText,  List<PageLine> lines,  List<SurahBlock> surahs,  int juzNumber)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int pageNumber,  String glyphText,  List<SurahBlock> surahs,  int juzNumber)  $default,) {final _that = this;
 switch (_that) {
 case _QuranPage():
-return $default(_that.pageNumber,_that.glyphText,_that.lines,_that.surahs,_that.juzNumber);case _:
+return $default(_that.pageNumber,_that.glyphText,_that.surahs,_that.juzNumber);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -230,10 +223,10 @@ return $default(_that.pageNumber,_that.glyphText,_that.lines,_that.surahs,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int pageNumber,  String glyphText,  List<PageLine> lines,  List<SurahBlock> surahs,  int juzNumber)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int pageNumber,  String glyphText,  List<SurahBlock> surahs,  int juzNumber)?  $default,) {final _that = this;
 switch (_that) {
 case _QuranPage() when $default != null:
-return $default(_that.pageNumber,_that.glyphText,_that.lines,_that.surahs,_that.juzNumber);case _:
+return $default(_that.pageNumber,_that.glyphText,_that.surahs,_that.juzNumber);case _:
   return null;
 
 }
@@ -245,7 +238,7 @@ return $default(_that.pageNumber,_that.glyphText,_that.lines,_that.surahs,_that.
 
 
 class _QuranPage implements QuranPage {
-   _QuranPage({required this.pageNumber, required this.glyphText, required this.lines, required this.surahs, required this.juzNumber});
+   _QuranPage({required this.pageNumber, required this.glyphText, required this.surahs, required this.juzNumber});
   
 
 /// The page number in the Mushaf (1-604).
@@ -254,20 +247,13 @@ class _QuranPage implements QuranPage {
 @override final  int pageNumber;
 /// The complete QCF4-encoded glyph text for all content on this page.
 ///
-/// This is a concatenation of all Ayah texts on the page, in order.
-/// Use this with [lines] and [surahs] to extract specific portions.
+/// This is a concatenation of all Ayah texts on the page, in order. A `\n`
+/// marks the end of a printed line.
+/// Use this with [surahs] to extract specific portions.
 ///
 /// Render this text using the font returned by
 /// `MushafFonts.forPage(pageNumber)`.
 @override final  String glyphText;
-/// Line-by-line layout information for the page.
-///
-/// Each [PageLine] contains:
-/// - Character start/end indices into [glyphText]
-/// - Ayah fragments that appear on that line
-///
-/// Lines are ordered from top to bottom of the page.
-@override final  List<PageLine> lines;
 /// Surah blocks present on this page.
 ///
 /// A page may contain one or more Surahs. Each [SurahBlock] contains:
@@ -293,18 +279,18 @@ _$QuranPageCopyWith<_QuranPage> get copyWith => __$QuranPageCopyWithImpl<_QuranP
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _QuranPage&&(identical(other.pageNumber, pageNumber) || other.pageNumber == pageNumber)&&(identical(other.glyphText, glyphText) || other.glyphText == glyphText)&&const DeepCollectionEquality().equals(other.lines, lines)&&const DeepCollectionEquality().equals(other.surahs, surahs)&&(identical(other.juzNumber, juzNumber) || other.juzNumber == juzNumber));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _QuranPage&&(identical(other.pageNumber, pageNumber) || other.pageNumber == pageNumber)&&(identical(other.glyphText, glyphText) || other.glyphText == glyphText)&&const DeepCollectionEquality().equals(other.surahs, surahs)&&(identical(other.juzNumber, juzNumber) || other.juzNumber == juzNumber));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,pageNumber,glyphText,const DeepCollectionEquality().hash(lines),const DeepCollectionEquality().hash(surahs),juzNumber);
+    return Object.hash(runtimeType,pageNumber,glyphText,const DeepCollectionEquality().hash(surahs),juzNumber);
 }
 
 @override
 String toString() {
-    return 'QuranPage(pageNumber: $pageNumber, glyphText: $glyphText, lines: $lines, surahs: $surahs, juzNumber: $juzNumber)';
+    return 'QuranPage(pageNumber: $pageNumber, glyphText: $glyphText, surahs: $surahs, juzNumber: $juzNumber)';
 }
 
 
@@ -315,7 +301,7 @@ abstract mixin class _$QuranPageCopyWith<$Res> implements $QuranPageCopyWith<$Re
   factory _$QuranPageCopyWith(_QuranPage value, $Res Function(_QuranPage) _then) = __$QuranPageCopyWithImpl;
 @override @useResult
 $Res call({
- int pageNumber, String glyphText, List<PageLine> lines, List<SurahBlock> surahs, int juzNumber
+ int pageNumber, String glyphText, List<SurahBlock> surahs, int juzNumber
 });
 
 
@@ -332,12 +318,11 @@ class __$QuranPageCopyWithImpl<$Res>
 
 /// Create a copy of QuranPage
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? pageNumber = null,Object? glyphText = null,Object? lines = null,Object? surahs = null,Object? juzNumber = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? pageNumber = null,Object? glyphText = null,Object? surahs = null,Object? juzNumber = null,}) {
   return _then(_QuranPage(
 pageNumber: null == pageNumber ? _self.pageNumber : pageNumber // ignore: cast_nullable_to_non_nullable
 as int,glyphText: null == glyphText ? _self.glyphText : glyphText // ignore: cast_nullable_to_non_nullable
-as String,lines: null == lines ? _self.lines : lines // ignore: cast_nullable_to_non_nullable
-as List<PageLine>,surahs: null == surahs ? _self.surahs : surahs // ignore: cast_nullable_to_non_nullable
+as String,surahs: null == surahs ? _self.surahs : surahs // ignore: cast_nullable_to_non_nullable
 as List<SurahBlock>,juzNumber: null == juzNumber ? _self.juzNumber : juzNumber // ignore: cast_nullable_to_non_nullable
 as int,
   ));

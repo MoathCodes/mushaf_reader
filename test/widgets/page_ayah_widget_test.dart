@@ -1,302 +1,203 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mushaf_reader/src/data/models/ayah_fragment.dart';
+import 'package:mushaf_reader/mushaf_reader.dart';
 import 'package:mushaf_reader/src/presentation/widgets/page_ayah_widget.dart';
 
+const text = 'first verse\nsecond verse\nthird verse';
+final ayahs = [
+  AyahFragment(ayahId: 11, start: 0, end: 12, numberInSurah: 4),
+  AyahFragment(ayahId: 12, start: 12, end: 25, spokenText: 'نص'),
+  AyahFragment(ayahId: 13, start: 25, end: 36),
+];
+
+Widget passage({
+  List<AyahFragment>? shown,
+  void Function(int id)? onTap,
+  void Function(int id)? onLongPress,
+  bool enabled = true,
+  int? selected,
+  bool removeNewLines = false,
+}) => MaterialApp(
+  home: Scaffold(
+    body: Center(
+      child: PageAyahWidget(
+        fullText: text,
+        ayahs: shown ?? ayahs,
+        style: const TextStyle(fontSize: 24, color: Colors.black),
+        activeStyle: const TextStyle(fontSize: 24, color: Colors.red),
+        enableHighlight: enabled,
+        selectedAyahId: selected,
+        removeNewLines: removeNewLines,
+        onAyahSelection: onTap,
+        onAyahLongPress: onLongPress,
+      ),
+    ),
+  ),
+);
+
+/// The middle of line [line] of three.
+Offset lineCenter(WidgetTester tester, int line) {
+  final rect = tester.getRect(find.byType(PageAyahWidget));
+  return Offset(rect.center.dx, rect.top + rect.height * (line + 0.5) / 3);
+}
+
+List<TextSpan> spans(WidgetTester tester) =>
+    (tester
+                .widget<RichText>(
+                  find.descendant(
+                    of: find.byType(PageAyahWidget),
+                    matching: find.byType(RichText),
+                  ),
+                )
+                .text
+            as TextSpan)
+        .children!
+        .cast();
+
 void main() {
-  group('PageAyahWidget Optimization Tests', () {
-    testWidgets('should reuse gesture recognizers for same ayah IDs', (
-      tester,
-    ) async {
-      const testText = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
-      final fragments = [
-        AyahFragment(ayahId: 1, start: 0, end: 10),
-        AyahFragment(ayahId: 2, start: 10, end: 20),
-        AyahFragment(ayahId: 1, start: 20, end: 30), // Same ayah ID as first
-      ];
+  testWidgets('each verse takes its own taps and long presses', (tester) async {
+    final taps = <int>[];
+    final presses = <int>[];
+    await tester.pumpWidget(passage(onTap: taps.add, onLongPress: presses.add));
+    for (var line = 0; line < 3; line++) {
+      await tester.tapAt(lineCenter(tester, line));
+    }
+    expect(
+      [taps, presses],
+      [
+        [11, 12, 13],
+        isEmpty,
+      ],
+    );
+    await tester.longPressAt(lineCenter(tester, 1));
+    expect(
+      [taps, presses],
+      [
+        [11, 12, 13],
+        [12],
+      ],
+    );
+  });
 
-      const style = TextStyle(fontSize: 16);
-      var tapCount = 0;
+  testWidgets('a callback added or replaced later is used', (tester) async {
+    final presses = <int>[];
+    final taps = <int>[];
+    await tester.pumpWidget(passage(onTap: (_) => fail('old callback')));
+    await tester.pumpWidget(passage(onTap: taps.add, onLongPress: presses.add));
+    await tester.tapAt(lineCenter(tester, 0));
+    await tester.longPressAt(lineCenter(tester, 0));
+    expect(
+      [taps, presses],
+      [
+        [11],
+        [11],
+      ],
+    );
+  });
 
-      final widget = PageAyahWidget(
-        fullText: testText,
-        ayahs: fragments,
-        style: style,
-        activeStyle: style.copyWith(backgroundColor: Colors.yellow),
-        onAyahSelection: (ayahId) => tapCount++,
-      );
+  testWidgets('a verse that joins or leaves keeps the rest working', (
+    tester,
+  ) async {
+    final taps = <int>[];
+    await tester.pumpWidget(passage(onTap: taps.add));
+    await tester.pumpWidget(passage(onTap: taps.add, shown: [ayahs[1]]));
+    await tester.tapAt(lineCenter(tester, 0));
+    await tester.pumpWidget(passage(onTap: taps.add));
+    await tester.tapAt(lineCenter(tester, 0));
+    expect(taps, [12, 11]);
+  });
 
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: widget)));
+  testWidgets('switching interaction off stops gestures and highlight', (
+    tester,
+  ) async {
+    await tester.pumpWidget(passage(onTap: (_) => fail('tapped')));
+    await tester.pumpWidget(
+      passage(
+        onTap: (_) => fail('tapped'),
+        onLongPress: (_) => fail('pressed'),
+        enabled: false,
+      ),
+    );
+    await tester.tapAt(lineCenter(tester, 0));
+    await tester.longPressAt(lineCenter(tester, 0));
+  });
 
-      // Verify widget builds successfully
-      expect(find.byType(RichText), findsOneWidget);
+  testWidgets('only the chosen verse is highlighted', (tester) async {
+    List<Color?> colors() => [
+      for (final span in spans(tester)) span.style!.color,
+    ];
+    await tester.pumpWidget(passage(selected: 12));
+    expect(colors(), [Colors.black, Colors.red, Colors.black]);
+    await tester.pumpWidget(passage());
+    expect(colors(), [Colors.black, Colors.black, Colors.black]);
+  });
 
-      // Find the RichText widget and verify it has the expected structure
-      final richText = tester.widget<RichText>(find.byType(RichText));
-      final textSpan = richText.text as TextSpan;
+  testWidgets('removeNewLines joins the lines', (tester) async {
+    await tester.pumpWidget(passage(removeNewLines: true));
+    expect(
+      spans(tester).map((span) => span.text).join(),
+      text.replaceAll('\n', ''),
+    );
+  });
 
-      expect(textSpan.children?.length, equals(3));
-    });
+  testWidgets('shows nothing for no verses', (tester) async {
+    await tester.pumpWidget(passage(shown: []));
+    expect(tester.takeException(), isNull);
+  });
 
-    testWidgets(
-      'should cache TextSpans and avoid rebuilding when content unchanged',
-      (tester) async {
-        const testText = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
-        final fragments = [
-          AyahFragment(ayahId: 1, start: 0, end: 15),
-          AyahFragment(ayahId: 2, start: 15, end: 30),
-        ];
-
-        const style = TextStyle(fontSize: 16);
-        var buildCount = 0;
-
-        Widget buildWidget() {
-          buildCount++;
-          return PageAyahWidget(
-            fullText: testText,
-            ayahs: fragments,
-            style: style,
-            activeStyle: style.copyWith(backgroundColor: Colors.yellow),
-            onAyahSelection: (ayahId) {},
-          );
-        }
-
-        await tester.pumpWidget(
-          MaterialApp(home: Scaffold(body: buildWidget())),
-        );
-
-        final initialBuildCount = buildCount;
-
-        // Trigger a rebuild with same content
-        await tester.pumpWidget(
-          MaterialApp(home: Scaffold(body: buildWidget())),
-        );
-
-        // Build count should increase but internal spans should be cached
-        expect(buildCount, equals(initialBuildCount + 1));
-        expect(find.byType(RichText), findsOneWidget);
-      },
+  testWidgets('a screen reader gets every verse, in order', (tester) async {
+    final handle = tester.ensureSemantics();
+    final taps = <int>[];
+    final presses = <int>[];
+    await tester.pumpWidget(
+      passage(onTap: taps.add, onLongPress: presses.add, selected: 12),
     );
 
-    testWidgets('should handle ayah selection correctly', (tester) async {
-      const testText = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
-      final fragments = [
-        AyahFragment(ayahId: 1, start: 0, end: 15),
-        AyahFragment(ayahId: 2, start: 15, end: 30),
-      ];
+    List<SemanticsNode> verses() => tester.semantics
+        .simulatedAccessibilityTraversal()
+        .where((node) => node.label.isNotEmpty)
+        .toList();
+    expect(verses().map((node) => node.label), [
+      'Verse 4',
+      'نص ١٢',
+      'Verse 13',
+    ]);
+    expect(
+      verses()[1],
+      isSemantics(
+        isSelected: true,
+        hasTapAction: true,
+        hasLongPressAction: true,
+      ),
+    );
+    expect(verses()[0], isSemantics(isSelected: false));
 
-      const style = TextStyle(fontSize: 16);
-      var lastSelectedAyah = -1;
+    final owner = tester.binding.renderViews.single.owner!.semanticsOwner!;
+    final id = verses()[2].id;
+    owner.performAction(id, SemanticsAction.tap);
+    owner.performAction(id, SemanticsAction.longPress);
+    expect(
+      [taps, presses],
+      [
+        [13],
+        [13],
+      ],
+    );
 
-      final widget = PageAyahWidget(
-        fullText: testText,
-        ayahs: fragments,
-        style: style,
-        activeStyle: style.copyWith(backgroundColor: Colors.yellow),
-        onAyahSelection: (ayahId) => lastSelectedAyah = ayahId,
-        enableHighlight: true,
-      );
+    // The screen reader stays on the verse it is reading.
+    await tester.pumpWidget(passage(onTap: taps.add, selected: 13));
+    expect(verses()[2].id, id);
+    expect(
+      verses()[2],
+      isSemantics(isSelected: true, hasLongPressAction: false),
+    );
 
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: widget)));
-
-      // Find the RichText and simulate tap on first span
-      final richText = tester.widget<RichText>(find.byType(RichText));
-      final textSpan = richText.text as TextSpan;
-      final firstSpan = textSpan.children?.first as TextSpan;
-
-      // Simulate tap if recognizer exists
-      if (firstSpan.recognizer is TapGestureRecognizer) {
-        (firstSpan.recognizer as TapGestureRecognizer).onTap?.call();
-        await tester.pump();
-
-        expect(lastSelectedAyah, equals(1));
-      }
-    });
-
-    testWidgets('should properly dispose gesture recognizers', (tester) async {
-      const testText = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
-      final fragments = [
-        AyahFragment(ayahId: 1, start: 0, end: 15),
-        AyahFragment(ayahId: 2, start: 15, end: 30),
-      ];
-
-      const style = TextStyle(fontSize: 16);
-
-      final widget = PageAyahWidget(
-        fullText: testText,
-        ayahs: fragments,
-        style: style,
-        activeStyle: style.copyWith(backgroundColor: Colors.yellow),
-        onAyahSelection: (ayahId) {},
-      );
-
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: widget)));
-
-      // Widget should build successfully
-      expect(find.byType(RichText), findsOneWidget);
-
-      // Remove widget to trigger dispose
-      await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: Text('Empty'))),
-      );
-
-      // Should not throw any errors during disposal
-      expect(find.byType(PageAyahWidget), findsNothing);
-    });
-
-    testWidgets('should handle empty ayah fragments gracefully', (
-      tester,
-    ) async {
-      const testText = '';
-      final fragments = <AyahFragment>[];
-
-      const style = TextStyle(fontSize: 16);
-
-      final widget = PageAyahWidget(
-        fullText: testText,
-        ayahs: fragments,
-        style: style,
-        activeStyle: style.copyWith(backgroundColor: Colors.yellow),
-        onAyahSelection: (ayahId) {},
-      );
-
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: widget)));
-
-      expect(find.byType(RichText), findsOneWidget);
-
-      final richText = tester.widget<RichText>(find.byType(RichText));
-      final textSpan = richText.text as TextSpan;
-
-      expect(textSpan.children?.length ?? 0, equals(0));
-    });
-
-    testWidgets('should rebuild spans when content changes', (tester) async {
-      const testText1 = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
-      const testText2 = 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ';
-
-      final fragments = [
-        AyahFragment(ayahId: 1, start: 0, end: 15),
-        AyahFragment(ayahId: 2, start: 15, end: 30),
-      ];
-
-      const style = TextStyle(fontSize: 16);
-
-      // Build with first text
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: PageAyahWidget(
-              fullText: testText1,
-              ayahs: fragments,
-              style: style,
-              activeStyle: style.copyWith(backgroundColor: Colors.yellow),
-              onAyahSelection: (ayahId) {},
-            ),
-          ),
-        ),
-      );
-
-      expect(find.byType(RichText), findsOneWidget);
-
-      // Build with second text - should trigger span rebuild
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: PageAyahWidget(
-              fullText: testText2,
-              ayahs: fragments,
-              style: style,
-              activeStyle: style.copyWith(backgroundColor: Colors.yellow),
-              onAyahSelection: (ayahId) {},
-            ),
-          ),
-        ),
-      );
-
-      expect(find.byType(RichText), findsOneWidget);
-    });
-
-    testWidgets('should strip newlines when removeNewLines is true', (
-      tester,
-    ) async {
-      const testText = 'line1\nline2';
-      final fragments = [
-        AyahFragment(ayahId: 1, start: 0, end: testText.length),
-      ];
-
-      const style = TextStyle(fontSize: 16);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: PageAyahWidget(
-              fullText: testText,
-              ayahs: fragments,
-              style: style,
-              activeStyle: style,
-              removeNewLines: true,
-              onAyahSelection: (_) {},
-            ),
-          ),
-        ),
-      );
-
-      final richText = tester.widget<RichText>(find.byType(RichText));
-      final textSpan = richText.text as TextSpan;
-      expect(textSpan.children?.single, isA<TextSpan>());
-      expect((textSpan.children!.single as TextSpan).text, 'line1line2');
-    });
-
-    testWidgets('should prune stale gesture recognizers when ayahs shrink', (
-      tester,
-    ) async {
-      const testText = 'abcdefghijklmnopqrstuvwxyz';
-      final threeAyahs = [
-        AyahFragment(ayahId: 1, start: 0, end: 8),
-        AyahFragment(ayahId: 2, start: 8, end: 16),
-        AyahFragment(ayahId: 3, start: 16, end: 24),
-      ];
-      final oneAyah = [
-        AyahFragment(ayahId: 1, start: 0, end: 8),
-      ];
-
-      const style = TextStyle(fontSize: 16);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: PageAyahWidget(
-              fullText: testText,
-              ayahs: threeAyahs,
-              style: style,
-              activeStyle: style,
-              onAyahSelection: (_) {},
-            ),
-          ),
-        ),
-      );
-
-      final state = tester.state<State<PageAyahWidget>>(
-        find.byType(PageAyahWidget),
-      );
-      expect(state.testTapRecognizerCount, 3);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: PageAyahWidget(
-              fullText: testText,
-              ayahs: oneAyah,
-              style: style,
-              activeStyle: style,
-              onAyahSelection: (_) {},
-            ),
-          ),
-        ),
-      );
-
-      expect(state.testTapRecognizerCount, 1);
-    });
+    await tester.pumpWidget(passage(enabled: false));
+    expect(
+      verses()[2],
+      isSemantics(hasTapAction: false, hasSelectedState: false),
+    );
+    handle.dispose();
   });
 }

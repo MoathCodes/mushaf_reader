@@ -45,10 +45,7 @@ abstract final class MushafPageRangeLayout {
 
   /// Whether a surah header can render for [block] when the host enables
   /// surah headers.
-  static bool shouldShowSurahHeader(
-    SurahBlock block,
-    Set<int> selectedIds,
-  ) {
+  static bool shouldShowSurahHeader(SurahBlock block, Set<int> selectedIds) {
     return block.ayahs.any((fragment) => selectedIds.contains(fragment.ayahId));
   }
 
@@ -63,9 +60,7 @@ abstract final class MushafPageRangeLayout {
   /// Whether any selected block on [page] could show a basmalah line.
   static bool basmalahPossible(QuranPage page, Iterable<int> ayahIds) {
     final selectedIds = ayahIds.toSet();
-    return page.surahs.any(
-      (block) => shouldShowBasmalah(block, selectedIds),
-    );
+    return page.surahs.any((block) => shouldShowBasmalah(block, selectedIds));
   }
 
   /// Whether any selected block on [page] could show a surah header.
@@ -104,9 +99,7 @@ abstract final class MushafPageRangeLayout {
   /// [selectedIds] in range mode.
   static bool newlinesWouldCompact(QuranPage page, Iterable<int> selectedIds) {
     final ids = selectedIds.toSet();
-    return page.surahs.any(
-      (block) => shouldCompactNewlines(page, block, ids),
-    );
+    return page.surahs.any((block) => shouldCompactNewlines(page, block, ids));
   }
 
   /// Whether ayah text should strip mushaf line breaks for [block].

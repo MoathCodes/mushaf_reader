@@ -1,12 +1,11 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'mushaf_page_info.freezed.dart';
-part 'mushaf_page_info.g.dart';
 
 /// Lightweight summary of a Mushaf page for quick access to current page state.
 ///
 /// This model provides synchronous access to commonly needed page metadata
-/// without requiring async database queries. It's computed from [QuranPage]
+/// without requiring async loading. It's computed from [QuranPage]
 /// and cached by [MushafReaderController].
 ///
 /// ## Example
@@ -34,6 +33,9 @@ abstract class MushafPageInfo with _$MushafPageInfo {
     /// The Juz (part) number for this page (1-30).
     required int juzNumber,
 
+    /// The Hizb of the first verse on this page (1-60), when known.
+    int? hizbNumber,
+
     /// List of Surah numbers present on this page.
     ///
     /// A page may contain multiple Surahs (e.g., the end of one
@@ -57,10 +59,6 @@ abstract class MushafPageInfo with _$MushafPageInfo {
 
   const MushafPageInfo._();
 
-  /// Creates a [MushafPageInfo] from a JSON map.
-  factory MushafPageInfo.fromJson(Map<String, dynamic> json) =>
-      _$MushafPageInfoFromJson(json);
-
   /// The total number of Ayahs on this page.
   int get ayahCount => ayahIds.length;
 
@@ -68,7 +66,7 @@ abstract class MushafPageInfo with _$MushafPageInfo {
   bool get hasMultipleSurahs => surahNumbers.length > 1;
 
   /// The primary (first) Surah name on this page.
-  String get primarySurahName => surahNames.first;
+  String get primarySurahName => surahNames.firstOrNull ?? '';
 
   /// The primary (first) Surah number on this page.
   int get primarySurahNumber => surahNumbers.isEmpty ? 0 : surahNumbers.first;
