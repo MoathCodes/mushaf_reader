@@ -1,7 +1,7 @@
 name: example
 description: A small Quran reader built with mushaf_reader.
 publish_to: 'none'
-version: 0.1.0
+version: 0.4.0
 
 environment:
   sdk: ^3.12.0

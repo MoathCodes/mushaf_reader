@@ -1,29 +1,60 @@
-## 0.3.3
+## 0.4.0
 
-* Kept Fontello QCF4 page OTFs (`assets/otf_fonts/QCF4_NNN.otf`) and the
-  existing V1-style PUA glyphs (no QCF V2 / per-line stretch migration).
-* Patched `QCF4_379.otf` glyph `U+FB6F` (start of An-Naml 27:25): clamped
-  only the sajdah overline contours to the existing advance so they no
-  longer fill the ayah-24 marker crown (`U+FB6E`). Letterforms (full
-  **أَلَّا**) and advance width are unchanged — no contour deletion and no
-  extra gap before يسجدوا.
-* Page layout: contain-fit by default (full page, no scroll); optional
-  `readingBoost` lerps only up to width-fit (vertical scroll OK, never
-  horizontal). Uniform page scale only — no per-line `FittedBox` stretching.
-* Reduced and page-scaled surah/juz labels, centered the surah ornament at 80%
-  page width, and reduced basmalah sizing so opening pages preserve more space
-  for ayah text at fit-page zoom.
-* Desktop zoom on `MushafReader`: Ctrl/⌘+scroll, trackpad pinch, and
-  Ctrl/⌘+±/0 adjust session `readingBoost` via
-  `MushafReaderController.sessionReadingBoost` / `nudgeReadingBoost` /
-  `resetSessionReadingBoost` (capped at width-fit).
-* Reference page box now matches KFQC Hafs aspect (`345×550` → ~500×797)
-  via `KfqcPageGeometry` / `mushafReferencePageHeight`. Ayah content is
-  top-aligned with the page number pinned to the bottom.
-* Added KFQC visual golden suite (`test/goldens/`): smoke pages compare
-  `MushafPage` renders to SVG rasters with ink-density + structure checks.
-  Tools: `tool/analyze_kfqc_geometry.dart`, `tool/rasterize_kfqc_svg.dart`.
-  Full 604-page run: `MUSHAF_KFQC_FULL_GOLDENS=1`.
+[MIGRATION.md](https://github.com/MoathCodes/mushaf_reader/blob/main/MIGRATION.md)
+lists every change you may have to make. Version 0.3.3 was never released; its
+changes are part of this one.
+
+**The Quran data stays in the app**
+
+* The package reads two files from the app bundle. It no longer copies Hive
+  files to the device, so it cannot fail on a full disk or disturb the Hive
+  boxes of your app. `hive_ce`, `path_provider` and `json_annotation` are gone.
+* The text, pages and numbers are the same as in 0.3.2. A test compares them
+  all.
+* `ensureInitialized` is optional and takes no folder.
+
+**New**
+
+* `controller.search` and `searchQuran` find a verse, surah, juz, hizb, page or
+  words from one box, in Arabic or English. `searchSurahs`, `searchJuzs` and
+  `searchHizbs` filter lists.
+* `AyahReference` turns `2:255` into 262 and back.
+* `selectNextAyah`, `selectPreviousAyah`, `firstAyahOnPage` and
+  `getAyahOrNull` on the controller.
+* `nextPage` and `previousPage` take `animate`.
+* `juzNumberForAyah`, `hizbNumberForAyah`, `MushafPageInfo.hizbNumber`,
+  `MushafConstants.hizbCount` and `MushafConstants.ayahsInSurah`.
+* `Surah.localizedName`, `Juz.nameArabic`, `Hizb.nameArabic`,
+  `Ayah.readableText`, `arabicOrdinal` and `normalizeArabicForSearch`.
+* Screen readers read each verse, and can tap and long press it. `MushafLabels`
+  holds the words, in Arabic and English.
+* `errorBuilder` on the reader, page and passage. Without one, a failed load
+  shows a message and a retry button.
+* `onPageSettled` fires when the page has stopped moving.
+* Zoom with Ctrl or ⌘ and the scroll wheel, `+`, `-` and `0`, or a trackpad
+  pinch, between `MushafScale.defaultMinReadingBoost` and
+  `defaultMaxReadingBoost`.
+
+**Fixed**
+
+* A page fits its space whole, including the header and the page number, also in
+  very narrow and very low panes. Decorations are smaller, so verses keep nearly
+  the same size on every page.
+* A short tap was ignored when a long press callback was set.
+* A long press callback added later, or highlighting switched off later, had no
+  effect.
+* `MushafReader` kept its first controller when given another, and its own
+  controller ignored a change of `pagesPerViewport`.
+* `AyahWidget` ignored a change of `removeNewLines`.
+* A screen reader, or your own `PageController`, could not turn the page.
+* Text without a colour was black on a dark page.
+* The system's text size and bold text broke the lines of a page.
+
+**Removed**
+
+* `HiveQuranRepository`, `AyahIdResolver`, `Ayah.globalIdFor`, `PageLine`,
+  `QuranPage.lines`, `SurahTiming`, `AyahTiming`, `MushafTwoPageReader`,
+  `IQuranRepository.dispose` and `MushafScale.scaleForWidth`.
 
 ## 0.3.2
 
