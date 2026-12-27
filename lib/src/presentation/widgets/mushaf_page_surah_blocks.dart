@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:mushaf_reader/src/core/callbacks.dart';
 import 'package:mushaf_reader/src/core/extensions.dart';
 import 'package:mushaf_reader/src/core/mushaf_page_range_layout.dart';

@@ -171,12 +171,14 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             theme: ThemeData(brightness: brightness),
-            home: MushafPage(
-              page: 2,
-              style: MushafStyle(
-                backgroundColor: background,
-                // A style without a colour or a height keeps the defaults.
-                ayahStyle: const TextStyle(fontWeight: FontWeight.w500),
+            home: Scaffold(
+              body: MushafPage(
+                page: 2,
+                style: MushafStyle(
+                  backgroundColor: background,
+                  // A style without a colour or a height keeps the defaults.
+                  ayahStyle: const TextStyle(fontWeight: FontWeight.w500),
+                ),
               ),
             ),
           ),
@@ -206,6 +208,24 @@ void main() {
         );
       });
     }
+  });
+
+  testWidgets('works without a design system', (tester) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: const MediaQueryData(),
+          child: MushafReader(
+            onAyahTap: (_) {},
+            errorBuilder: (_, _, _) => const SizedBox(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(PageAyahWidget), findsWidgets);
   });
 
   group('when loading fails', () {
@@ -250,7 +270,8 @@ void main() {
       );
       await tester.pump();
       expect(tester.takeException(), isA<PlatformException>());
-      await tester.tap(find.text('Try again'));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(find.text('Ayah 1 text'), findsOneWidget);
     });

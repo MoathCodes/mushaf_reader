@@ -162,7 +162,7 @@ class MushafPageRange extends StatelessWidget {
 
   /// Surah banner SVG variant.
   ///
-  /// When null, follows [Theme.of] brightness.
+  /// When null, uses the dark banner where the app's text is light.
   final bool? isDark;
 
   /// Shown while page data is loading.

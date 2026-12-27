@@ -1,7 +1,7 @@
 name: mushaf_reader
 description: >-
-  Minimal Flutter building block for rendering the Madinah Mushaf with QCF4
-  fonts. Compose your own reader UI, navigation, and state on top.
+  Quran pages of the Madinah Mushaf for Flutter, line for line as printed, with
+  verse taps, search, navigation and screen reader support. Works offline.
 version: 0.4.0
 license: MIT
 homepage: https://github.com/MoathCodes/mushaf_reader
@@ -16,8 +16,17 @@ topics:
   - mushaf
 
 environment:
-  sdk: ^3.12.0
-  flutter: ">=3.44.0"
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+# Only what has been run and looked at. The code is plain Dart.
+platforms:
+  android:
+  linux:
+
+screenshots:
+  - description: Two facing pages with verse 2:255 highlighted
+    path: doc/reader.png
 
 dependencies:
   flutter:

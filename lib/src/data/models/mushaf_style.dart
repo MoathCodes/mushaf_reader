@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// A function that modifies a [TextStyle] and returns a new [TextStyle].
 ///
@@ -264,8 +264,8 @@ class MushafStyle {
   /// are always overridden with the appropriate page-specific QCF4 font.
   ///
   /// What you leave out keeps its default: a line height of 1.6, and black text
-  /// on light paper or white on dark. The paper is [backgroundColor], or the
-  /// app's theme without one.
+  /// on light paper or white on dark. Without a
+  /// [backgroundColor], light text around the reader means dark paper.
   final TextStyle? ayahStyle;
 
   /// The text style applied to the currently selected/highlighted Ayah.

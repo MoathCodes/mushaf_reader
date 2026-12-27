@@ -12,6 +12,9 @@ changes are part of this one.
 * The text, pages and numbers are the same as in 0.3.2. A test compares them
   all.
 * `ensureInitialized` is optional and takes no folder.
+* Needs Flutter 3.47 or newer. It no longer uses Material, so it works the same
+  with `material_ui`, Cupertino or your own widgets. Dark mode follows the text
+  colour around the reader.
 
 **New**
 

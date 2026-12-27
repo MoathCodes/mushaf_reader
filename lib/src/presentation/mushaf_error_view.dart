@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:mushaf_reader/src/presentation/mushaf_labels.dart';
 
 /// Builds what is shown when Quran data could not be loaded.
@@ -31,7 +31,31 @@ class MushafErrorView extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(labels.loadFailed, textAlign: TextAlign.center),
-          TextButton(onPressed: onRetry, child: Text(labels.retry)),
+          FocusableActionDetector(
+            mouseCursor: SystemMouseCursors.click,
+            actions: {
+              ActivateIntent: CallbackAction<ActivateIntent>(
+                onInvoke: (_) => onRetry(),
+              ),
+            },
+            child: Semantics(
+              button: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onRetry,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    labels.retry,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

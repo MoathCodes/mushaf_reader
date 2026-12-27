@@ -127,8 +127,8 @@ The page on screen stays when the number of pages or the size changes.
 
 ## Look
 
-Text is black on light and white on dark, following your app's theme. Change
-any part of it:
+Text is black on light and white on dark. Dark means that the text around the
+reader is light, as it is in a dark `Scaffold`. Change any part of it:
 
 ```dart
 MushafReader(
@@ -207,10 +207,11 @@ the verse's number, and `controller.getAyah(number)` the rest.
 | - | - |
 | Added to your app | About 60 MB, nearly all of it the 604 page fonts |
 | Memory | About 0.2 MB for each new page. Reading all 604 took 106 MB on Linux |
-| Tried on | PLATFORMS |
+| Tried on | Android (emulator) and Linux |
 
-The package has no native code, so other Flutter platforms may work. We have
-not tried them.
+The package has no native code, so iOS, macOS and Windows should behave the
+same, but nobody has tried them yet. The web is not a good fit: Flutter downloads
+all 604 fonts there before it shows the first page.
 
 ## Not included
 

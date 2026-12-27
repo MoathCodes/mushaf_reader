@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:mushaf_reader/src/core/fonts.dart';
 import 'package:mushaf_reader/src/core/mushaf_constants.dart';
@@ -24,12 +24,12 @@ import 'package:vector_graphics/vector_graphics.dart';
 /// - Scalable width for different screen sizes
 ///
 /// When [isDark] is null, the light or dark banner is chosen from
-/// [Theme.of] brightness.
+/// how light the app's text is.
 ///
 /// ## Usage
 ///
 /// ```dart
-/// // Light theme banner (auto from Theme)
+/// // Light or dark, following the app
 /// SurahHeaderWidget(
 ///   surahData: surah,
 ///   width: 400,
@@ -62,7 +62,7 @@ class SurahHeaderWidget extends StatelessWidget {
   ///
   /// When `true`, uses the dark header SVG (or [customHeaderImageDark]).
   /// When `false`, uses the light header SVG (or [customHeaderImageLight]).
-  /// When `null`, derives from [Theme.of] brightness.
+  /// When `null`, uses the dark banner where the app's text is light.
   final bool? isDark;
 
   /// The width of the SVG banner.
@@ -152,7 +152,7 @@ class SurahHeaderWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final useDark = isDark ?? Theme.of(context).brightness == Brightness.dark;
+    final useDark = isDark ?? MushafInk.appPaper(context) == Brightness.dark;
     final custom = useDark
         ? customHeaderImageDark
         : customHeaderImageLight ?? customHeaderImage;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// The text colour for Mushaf text that has no colour of its own: black on
 /// light, white on dark.
@@ -15,17 +15,31 @@ class MushafInk extends InheritedWidget {
       ? const Color(0xFFFFFFFF)
       : const Color(0xFF000000);
 
-  /// The ink around [context], or the one that suits the app's theme.
+  /// The ink around [context], or the one that suits the app.
   static Color of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<MushafInk>()?.color ??
-      on(Theme.of(context).brightness);
+      on(appPaper(context));
 
-  /// How light the paper is: [background], or the app's theme when that is
-  /// missing or mostly see-through.
+  /// How light the paper is: [background], or the app's when that is missing or
+  /// mostly see-through.
   static Brightness paper(BuildContext context, Color? background) =>
       background == null || background.a < 0.5
-      ? Theme.of(context).brightness
-      : ThemeData.estimateBrightnessForColor(background);
+      ? appPaper(context)
+      : _isLight(background)
+      ? Brightness.light
+      : Brightness.dark;
+
+  /// Dark when the text around [context] is light.
+  ///
+  /// The text colour is what every design system sets, so this needs none of
+  /// them.
+  static Brightness appPaper(BuildContext context) {
+    final text = DefaultTextStyle.of(context).style.color;
+    return text != null && _isLight(text) ? Brightness.dark : Brightness.light;
+  }
+
+  /// The contrast with black and with white is equal at 0.179.
+  static bool _isLight(Color color) => color.computeLuminance() > 0.179;
 
   @override
   bool updateShouldNotify(MushafInk oldWidget) => color != oldWidget.color;
