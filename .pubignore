@@ -1,5 +1,27 @@
-tool/
-assets/jsons/
-devtools_options.yaml
-studentRemainPlanIndex.faces
+# Replaces .gitignore for `pub publish`, so generated files are listed too.
+.dart_tool/
+.flutter-plugins-dependencies
+.fvm/
+.fvmrc
+.metadata
+.research/
+.cursor/
+.github/
 .gemini/
+.idea/
+.vscode/
+*.iml
+/pubspec.lock
+build/
+coverage/
+devtools_options.yaml
+
+# Sources, checks and notes that an app does not need.
+/assets/jsons/
+/assets/qcf4_ttf/
+/audit/
+/build.yaml
+/docs/
+/test/
+/tool/
+/example/integration_test/

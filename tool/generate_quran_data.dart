@@ -5,7 +5,7 @@
 ///
 /// - `assets/quran/index.json`: surahs, juzs, hizbs and the basmalah glyph.
 /// - `assets/quran/ayahs.tsv`: one line per ayah, line 1 is ayah id 1.
-///   The columns are listed in `quran_data.dart`, which reads them.
+///   `bundled_quran_repository.dart` reads the columns.
 ///
 /// Nothing is written unless every check passes. After running it,
 /// `flutter test test/data/quran_data_test.dart` compares the result with the

@@ -41,7 +41,8 @@ class GlyphText extends StatelessWidget {
       semanticsLabel: label,
       textAlign: textAlign,
       textDirection: TextDirection.rtl,
-      style: style,
+      // Letter spacing or a line height from the app would pull the page apart.
+      style: style.copyWith(inherit: false),
     );
     if (onTap == null && onLongPress == null) return text;
     return MergeSemantics(

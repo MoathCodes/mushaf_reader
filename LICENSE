@@ -24,8 +24,7 @@ SOFTWARE.
 
 Font assets
 
-The QCF4 font files bundled with this package are proprietary freeware
-provided by the King Fahd Complex for the Printing of the Holy Quran
-(https://qurancomplex.gov.sa/). They are NOT licensed under the MIT License
-above. Use, modification, and redistribution of the font files are governed
-by the Complex's terms.
+The font files in assets/otf_fonts are NOT covered by the MIT License above.
+Their designs belong to the King Fahd Complex for the Printing of the Holy
+Quran (https://qurancomplex.gov.sa/). See FONTS.md for what each file says and
+what the Complex has published about their use.

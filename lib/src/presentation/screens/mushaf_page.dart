@@ -382,6 +382,7 @@ class _MushafPageState extends State<MushafPage>
   Widget _header(QuranPage data, double scale) {
     final style = widget.style ?? const MushafStyle();
     return Row(
+      textDirection: TextDirection.rtl,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         if (data.surahs.isNotEmpty)
