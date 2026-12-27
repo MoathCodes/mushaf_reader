@@ -1,88 +1,71 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive_ce/hive.dart';
 import 'package:mushaf_reader/mushaf_reader.dart';
 import 'package:mushaf_reader/src/presentation/widgets/page_ayah_widget.dart';
 
+import '../support/fonts.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  late Directory directory;
-  late MushafReaderController controller;
-  final pages = List.generate(604, (index) => index + 1);
-  const channel = MethodChannel('plugins.flutter.io/path_provider');
+  final pages = [for (var page = 1; page <= 604; page++) page];
 
   setUpAll(() async {
-    directory = Directory.systemTemp.createTempSync('mushaf_reading_size_');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (_) async => directory.path);
     await MushafReaderLibrary.ensureInitialized();
-    controller = MushafReaderController();
-    await controller.ensureReady();
-    for (final family in [
-      MushafFonts.basmalahFamily,
-      ...pages.map(MushafFonts.forPage),
-    ]) {
-      await (FontLoader('packages/mushaf_reader/$family')..addFont(
-            rootBundle.load(
-              'packages/mushaf_reader/assets/otf_fonts/$family.otf',
-            ),
-          ))
-          .load();
-    }
+    await loadMushafFonts(pages);
   });
 
-  tearDownAll(() async {
-    await Hive.close();
-    controller.dispose();
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, null);
-    await directory.delete(recursive: true);
-  });
-
-  for (final size in [const Size(1640, 920), const Size(420, 640)]) {
-    testWidgets('fit-page keeps verses visible at $size', (tester) async {
+  // Banners and basmalahs take room from the verses. This keeps them small
+  // enough that verses are about as large on every page.
+  for (final (size, smallest) in [
+    (const Size(1640, 920), 1.13),
+    (const Size(420, 640), 0.77),
+  ]) {
+    testWidgets('verses keep their size on every page at $size', (
+      tester,
+    ) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      double? readingSize;
+      addTearDown(tester.view.reset);
+      final scales = <int, double>{};
       for (final page in pages) {
-        await tester.runAsync(() => controller.getPage(page));
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
-              body: MushafPage(
-                key: ValueKey(page),
-                page: page,
-                controller: controller,
-              ),
+              body: MushafPage(key: ValueKey(page), page: page),
             ),
           ),
         );
-        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: 'page $page');
-        for (final element in find.byType(Scrollable).evaluate()) {
-          final state = (element as StatefulElement).state as ScrollableState;
-          expect(
-            state.position.maxScrollExtent,
-            lessThanOrEqualTo(0.5),
-            reason: 'page $page must show the last verse at fit-page zoom',
-          );
-        }
-        for (final ayahs in tester.widgetList<PageAyahWidget>(
-          find.byType(PageAyahWidget),
-        )) {
-          readingSize ??= ayahs.style.fontSize;
-          expect(
-            ayahs.style.fontSize,
-            readingSize,
-            reason: 'decorations must not shrink page $page verses',
-          );
-        }
+        expect(
+          tester
+              .state<ScrollableState>(find.byType(Scrollable))
+              .position
+              .maxScrollExtent,
+          lessThanOrEqualTo(0.5),
+          reason: 'page $page must show its last verse',
+        );
+        final verses = find.byType(PageAyahWidget).first;
+        expect(tester.widget<PageAyahWidget>(verses).style.fontSize, 28);
+        // The page is drawn at size 28 and then scaled as a whole.
+        scales[page] = tester
+            .renderObject(verses)
+            .getTransformTo(null)
+            .entry(0, 0);
       }
+      final byScale = scales.keys.toList()
+        ..removeWhere((page) => page <= 2) // Half pages, drawn larger.
+        ..sort((a, b) => scales[a]!.compareTo(scales[b]!));
+      String describe(int page) => 'page $page is at ${scales[page]}';
+      expect(
+        scales[byScale.first],
+        greaterThanOrEqualTo(smallest),
+        reason: describe(byScale.first),
+      );
+      expect(
+        scales[byScale.last]! / scales[byScale.first]!,
+        lessThan(1.13),
+        reason: '${describe(byScale.first)}, ${describe(byScale.last)}',
+      );
     });
   }
 }

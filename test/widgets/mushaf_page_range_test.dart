@@ -5,13 +5,12 @@ import 'package:mushaf_reader/mushaf_reader.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  QuranPage _testPage() {
+  QuranPage testPage() {
     const glyphText = 'Page 1 content';
     return QuranPage(
       pageNumber: 1,
       juzNumber: 1,
       glyphText: glyphText,
-      lines: const [],
       surahs: [
         SurahBlock(
           surahNumber: 1,
@@ -39,7 +38,7 @@ void main() {
               page: 1,
               startAyahId: 1,
               endAyahId: 1,
-              pageData: _testPage(),
+              pageData: testPage(),
             ),
           ),
         ),
@@ -60,7 +59,7 @@ void main() {
               page: 1,
               startAyahId: 1,
               endAyahId: 1,
-              pageData: _testPage(),
+              pageData: testPage(),
               showSurahHeader: false,
             ),
           ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// A function that modifies a [TextStyle] and returns a new [TextStyle].
 ///
@@ -87,6 +87,18 @@ StyleModifier? composeStyleModifiers(
 /// MushafScale(readingBoost: 1.08)
 /// ```
 class MushafScale {
+  /// The smallest [readingBoost] unless you set [minReadingBoost].
+  static const double defaultMinReadingBoost = 0.85;
+
+  /// The largest [readingBoost] unless you set [maxReadingBoost].
+  static const double defaultMaxReadingBoost = 1.15;
+
+  /// How much one zoom step changes [readingBoost].
+  ///
+  /// The keyboard shortcuts of `MushafReader` use it. Use it for your own zoom
+  /// buttons too, so both move alike.
+  static const double readingBoostStep = 0.04;
+
   /// Fixed scale factor. If provided, auto-scaling is disabled.
   final double? factor;
 
@@ -99,7 +111,9 @@ class MushafScale {
   /// Fixed font size for page numbers. Overrides scaling for this element.
   final double? pageNumberFontSize;
 
-  /// Minimum scale factor when auto-scaling. Defaults to 0.5.
+  /// Minimum scale factor when auto-scaling. Defaults to 0.3.
+  ///
+  /// A pane too narrow for it still shows the whole width of the page.
   final double minScale;
 
   /// Maximum scale factor when auto-scaling. Defaults to 2.0.
@@ -116,10 +130,10 @@ class MushafScale {
   /// is set (fixed-size mode). Typical range: `0.9`–`1.12`.
   final double readingBoost;
 
-  /// Minimum allowed [readingBoost]. Defaults to `0.85`.
+  /// Minimum allowed [readingBoost]. Defaults to [defaultMinReadingBoost].
   final double minReadingBoost;
 
-  /// Maximum allowed [readingBoost]. Defaults to `1.15`.
+  /// Maximum allowed [readingBoost]. Defaults to [defaultMaxReadingBoost].
   final double maxReadingBoost;
 
   const MushafScale({
@@ -131,8 +145,8 @@ class MushafScale {
     this.maxScale = 2.0,
     this.referenceWidth = 500.0,
     this.readingBoost = 1,
-    this.minReadingBoost = 0.85,
-    this.maxReadingBoost = 1.15,
+    this.minReadingBoost = defaultMinReadingBoost,
+    this.maxReadingBoost = defaultMaxReadingBoost,
   });
 
   /// Gets the effective Ayah font size for a given scale.
@@ -144,19 +158,13 @@ class MushafScale {
   /// Gets the effective Basmalah font size for a given scale.
   double getBasmalahFontSize(double scale) {
     if (basmalahFontSize != null) return basmalahFontSize!;
-    return 18.0 * scale; // Keep opening decorations secondary to ayah text.
+    return 18.0 * scale; // Base size is 18
   }
 
   /// Gets the effective page number font size for a given scale.
   double getPageNumberFontSize(double scale) {
     if (pageNumberFontSize != null) return pageNumberFontSize!;
     return 20.0 * scale; // Base size is 20
-  }
-
-  /// Calculates the effective scale factor for a given width.
-  double scaleForWidth(double availableWidth) {
-    if (factor != null) return factor!.clamp(minScale, maxScale);
-    return (availableWidth / referenceWidth).clamp(minScale, maxScale);
   }
 
   /// Copy with selected fields replaced.
@@ -255,7 +263,9 @@ class MushafStyle {
   /// Customize color, weight, decoration, etc. The `fontFamily` and `package`
   /// are always overridden with the appropriate page-specific QCF4 font.
   ///
-  /// If null, default styling is used (black text, 1.6 line height).
+  /// What you leave out keeps its default: a line height of 1.6, and black text
+  /// on light paper or white on dark. Without a
+  /// [backgroundColor], light text around the reader means dark paper.
   final TextStyle? ayahStyle;
 
   /// The text style applied to the currently selected/highlighted Ayah.
@@ -382,7 +392,7 @@ class MushafStyle {
   ///
   /// All parameters are optional with sensible defaults:
   /// - [highlightColor] defaults to a semi-transparent amber
-  /// - [scale] defaults to auto-scaling with min 0.5, max 2.0
+  /// - [scale] defaults to auto-scaling with min 0.3, max 2.0
   /// - All style parameters default to null (uses library defaults)
   const MushafStyle({
     this.ayahStyle,

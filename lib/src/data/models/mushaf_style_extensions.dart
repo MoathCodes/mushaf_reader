@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:mushaf_reader/src/data/models/mushaf_style.dart';
 
 /// Extension methods for composing [MushafStyle] customizations.

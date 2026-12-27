@@ -1,8 +1,8 @@
 name: mushaf_reader
 description: >-
-  Minimal Flutter building block for rendering the Madinah Mushaf with QCF4
-  fonts. Compose your own reader UI, navigation, and state on top.
-version: 0.3.2
+  Quran pages of the Madinah Mushaf for Flutter, line for line as printed, with
+  verse taps, search, navigation and screen reader support. Works offline.
+version: 0.4.0
 license: MIT
 homepage: https://github.com/MoathCodes/mushaf_reader
 repository: https://github.com/MoathCodes/mushaf_reader
@@ -16,42 +16,40 @@ topics:
   - mushaf
 
 environment:
-  sdk: ^3.10.0
-  flutter: ">=3.38.0"
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+# Only what has been run and looked at. The code is plain Dart.
+platforms:
+  android:
+  linux:
+
+screenshots:
+  - description: Two facing pages with verse 2:255 highlighted
+    path: doc/reader.png
 
 dependencies:
   flutter:
     sdk: flutter
   flutter_svg: ^2.3.0
   freezed_annotation: ^3.1.0
-  hive_ce: ^2.16.0
-  hive_ce_flutter: ^2.3.3
-  json_annotation: ^4.12.0
-  path: ^1.9.1
-  path_provider: ^2.1.5
-  vector_graphics: ^1.2.2
+  vector_graphics: ^1.2.3
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-  build_runner: ^2.10.4
-  json_serializable: ^6.9.5
-  freezed: ^3.1.0
-  hive_ce_generator: ^1.10.0
+  build_runner: ^2.16.1
+  freezed: ^4.0.2
   crypto: ^3.0.7
-  vector_graphics_compiler: ^1.2.5
+  path: ^1.9.1
+  vector_graphics_compiler: ^1.3.0
 
-# For information on the generic Dart part of this file, see the
-# following page: https://dart.dev/tools/pub/pubspec
-
-# The following section is specific to Flutter packages.
 flutter:
-
   assets:
     - assets/images/surah-header.svg.vec
     - assets/images/surah-header-dark.svg.vec
-    - assets/otf_fonts/
-    - assets/hive/
+    - assets/quran/
 
   fonts:
     - family: QCF4_BSML

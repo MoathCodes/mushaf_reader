@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'hizb.dart';
@@ -9,6 +9,7 @@ part of 'hizb.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -33,16 +34,21 @@ $HizbCopyWith<Hizb> get copyWith => _$HizbCopyWithImpl<Hizb>(this as Hizb, _$ide
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Hizb&&(identical(other.number, number) || other.number == number)&&(identical(other.startAyahId, startAyahId) || other.startAyahId == startAyahId)&&(identical(other.endAyahId, endAyahId) || other.endAyahId == endAyahId)&&(identical(other.startPage, startPage) || other.startPage == startPage)&&(identical(other.startSurahNumber, startSurahNumber) || other.startSurahNumber == startSurahNumber)&&(identical(other.startAyahInSurah, startAyahInSurah) || other.startAyahInSurah == startAyahInSurah)&&(identical(other.startHizbQuarter, startHizbQuarter) || other.startHizbQuarter == startHizbQuarter)&&(identical(other.startAyahUthmaniText, startAyahUthmaniText) || other.startAyahUthmaniText == startAyahUthmaniText));
+  final _this = this as Hizb;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Hizb&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.startAyahId, _this.startAyahId) || other.startAyahId == _this.startAyahId)&&(identical(other.endAyahId, _this.endAyahId) || other.endAyahId == _this.endAyahId)&&(identical(other.startPage, _this.startPage) || other.startPage == _this.startPage)&&(identical(other.startSurahNumber, _this.startSurahNumber) || other.startSurahNumber == _this.startSurahNumber)&&(identical(other.startAyahInSurah, _this.startAyahInSurah) || other.startAyahInSurah == _this.startAyahInSurah)&&(identical(other.startHizbQuarter, _this.startHizbQuarter) || other.startHizbQuarter == _this.startHizbQuarter)&&(identical(other.startAyahUthmaniText, _this.startAyahUthmaniText) || other.startAyahUthmaniText == _this.startAyahUthmaniText));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,number,startAyahId,endAyahId,startPage,startSurahNumber,startAyahInSurah,startHizbQuarter,startAyahUthmaniText);
+int get hashCode {
+  final _this = this as Hizb;
+  return Object.hash(runtimeType,_this.number,_this.startAyahId,_this.endAyahId,_this.startPage,_this.startSurahNumber,_this.startAyahInSurah,_this.startHizbQuarter,_this.startAyahUthmaniText);
+}
 
 @override
 String toString() {
-  return 'Hizb(number: $number, startAyahId: $startAyahId, endAyahId: $endAyahId, startPage: $startPage, startSurahNumber: $startSurahNumber, startAyahInSurah: $startAyahInSurah, startHizbQuarter: $startHizbQuarter, startAyahUthmaniText: $startAyahUthmaniText)';
+  final _this = this as Hizb;
+  return 'Hizb(number: ${_this.number}, startAyahId: ${_this.startAyahId}, endAyahId: ${_this.endAyahId}, startPage: ${_this.startPage}, startSurahNumber: ${_this.startSurahNumber}, startAyahInSurah: ${_this.startAyahInSurah}, startHizbQuarter: ${_this.startHizbQuarter}, startAyahUthmaniText: ${_this.startAyahUthmaniText})';
 }
 
 
@@ -71,7 +77,7 @@ class _$HizbCopyWithImpl<$Res>
 /// Create a copy of Hizb
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? number = null,Object? startAyahId = freezed,Object? endAyahId = freezed,Object? startPage = freezed,Object? startSurahNumber = freezed,Object? startAyahInSurah = freezed,Object? startHizbQuarter = freezed,Object? startAyahUthmaniText = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(Hizb(
 number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
 as int,startAyahId: freezed == startAyahId ? _self.startAyahId : startAyahId // ignore: cast_nullable_to_non_nullable
 as int?,endAyahId: freezed == endAyahId ? _self.endAyahId : endAyahId // ignore: cast_nullable_to_non_nullable
@@ -251,16 +257,18 @@ _$HizbCopyWith<_Hizb> get copyWith => __$HizbCopyWithImpl<_Hizb>(this, _$identit
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Hizb&&(identical(other.number, number) || other.number == number)&&(identical(other.startAyahId, startAyahId) || other.startAyahId == startAyahId)&&(identical(other.endAyahId, endAyahId) || other.endAyahId == endAyahId)&&(identical(other.startPage, startPage) || other.startPage == startPage)&&(identical(other.startSurahNumber, startSurahNumber) || other.startSurahNumber == startSurahNumber)&&(identical(other.startAyahInSurah, startAyahInSurah) || other.startAyahInSurah == startAyahInSurah)&&(identical(other.startHizbQuarter, startHizbQuarter) || other.startHizbQuarter == startHizbQuarter)&&(identical(other.startAyahUthmaniText, startAyahUthmaniText) || other.startAyahUthmaniText == startAyahUthmaniText));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Hizb&&(identical(other.number, number) || other.number == number)&&(identical(other.startAyahId, startAyahId) || other.startAyahId == startAyahId)&&(identical(other.endAyahId, endAyahId) || other.endAyahId == endAyahId)&&(identical(other.startPage, startPage) || other.startPage == startPage)&&(identical(other.startSurahNumber, startSurahNumber) || other.startSurahNumber == startSurahNumber)&&(identical(other.startAyahInSurah, startAyahInSurah) || other.startAyahInSurah == startAyahInSurah)&&(identical(other.startHizbQuarter, startHizbQuarter) || other.startHizbQuarter == startHizbQuarter)&&(identical(other.startAyahUthmaniText, startAyahUthmaniText) || other.startAyahUthmaniText == startAyahUthmaniText));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,number,startAyahId,endAyahId,startPage,startSurahNumber,startAyahInSurah,startHizbQuarter,startAyahUthmaniText);
+int get hashCode {
+    return Object.hash(runtimeType,number,startAyahId,endAyahId,startPage,startSurahNumber,startAyahInSurah,startHizbQuarter,startAyahUthmaniText);
+}
 
 @override
 String toString() {
-  return 'Hizb(number: $number, startAyahId: $startAyahId, endAyahId: $endAyahId, startPage: $startPage, startSurahNumber: $startSurahNumber, startAyahInSurah: $startAyahInSurah, startHizbQuarter: $startHizbQuarter, startAyahUthmaniText: $startAyahUthmaniText)';
+    return 'Hizb(number: $number, startAyahId: $startAyahId, endAyahId: $endAyahId, startPage: $startPage, startSurahNumber: $startSurahNumber, startAyahInSurah: $startAyahInSurah, startHizbQuarter: $startHizbQuarter, startAyahUthmaniText: $startAyahUthmaniText)';
 }
 
 

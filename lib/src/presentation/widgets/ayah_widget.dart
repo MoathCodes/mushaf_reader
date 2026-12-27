@@ -1,8 +1,15 @@
-import 'package:flutter/material.dart';
-import 'package:mushaf_reader/mushaf_reader.dart';
-import 'package:mushaf_reader/src/data/repository/hive_quran_repo.dart';
+import 'package:flutter/widgets.dart';
+import 'package:mushaf_reader/src/core/fonts.dart';
+import 'package:mushaf_reader/src/data/models/ayah.dart';
+import 'package:mushaf_reader/src/data/models/mushaf_style.dart'
+    show StyleModifier;
 import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
+import 'package:mushaf_reader/src/presentation/mushaf_error_view.dart';
+import 'package:mushaf_reader/src/presentation/mushaf_ink.dart';
+import 'package:mushaf_reader/src/presentation/mushaf_labels.dart';
 import 'package:mushaf_reader/src/presentation/mushaf_loading.dart';
+import 'package:mushaf_reader/src/presentation/quran_data_builder.dart';
+import 'package:mushaf_reader/src/presentation/widgets/glyph_text.dart';
 
 /// A widget that displays a single Ayah (verse) with the correct QCF4 font.
 ///
@@ -58,7 +65,7 @@ import 'package:mushaf_reader/src/presentation/mushaf_loading.dart';
 /// - [MushafReaderController], for fetching Ayah data
 /// - [MushafPage], for displaying complete pages
 /// - [MushafFonts], for font utilities
-class AyahWidget extends StatefulWidget {
+class AyahWidget extends StatelessWidget {
   /// The Surah number (used with [_ayah] for lookup).
   final int? _surah;
 
@@ -98,7 +105,7 @@ class AyahWidget extends StatefulWidget {
 
   /// Widget to display if an error occurs.
   ///
-  /// Defaults to a [Text] widget showing the error message.
+  /// Defaults to a line of text and a button that tries again.
   final Widget? errorWidget;
 
   /// Whether to remove newline characters from the glyph text.
@@ -125,7 +132,7 @@ class AyahWidget extends StatefulWidget {
   /// ```
   const AyahWidget.fromId({
     super.key,
-    required int ayahId,
+    required int this._ayahId,
     this.fontSize,
     this.style,
     this.styleModifier,
@@ -133,8 +140,7 @@ class AyahWidget extends StatefulWidget {
     this.errorWidget,
     this.removeNewLines = true,
     this.repository,
-  }) : _ayahId = ayahId,
-       _surah = null,
+  }) : _surah = null,
        _ayah = null;
 
   /// Creates an AyahWidget that fetches by Surah and Ayah number.
@@ -154,8 +160,8 @@ class AyahWidget extends StatefulWidget {
   /// ```
   const AyahWidget.fromSurahAyah({
     super.key,
-    required int surah,
-    required int ayah,
+    required int this._surah,
+    required int this._ayah,
     this.fontSize,
     this.style,
     this.styleModifier,
@@ -163,78 +169,31 @@ class AyahWidget extends StatefulWidget {
     this.errorWidget,
     this.removeNewLines = true,
     this.repository,
-  }) : _surah = surah,
-       _ayah = ayah,
-       _ayahId = null;
+  }) : _ayahId = null;
 
   @override
-  State<AyahWidget> createState() => _AyahWidgetState();
-}
-
-class _AyahWidgetState extends State<AyahWidget> {
-  Future<Ayah>? _future;
-
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<Ayah>(
-      future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return widget.loadingWidget ?? MushafLoading.none;
-        }
-        if (snapshot.hasError || !snapshot.hasData) {
-          return widget.errorWidget ??
-              Center(child: Text('Error: ${snapshot.error}'));
-        }
-
-        final ayah = snapshot.data!;
-        final effectiveFontSize =
-            widget.fontSize ??
-            widget.style?.fontSize ??
-            MushafBaseFontSizes.ayah;
-
-        final effectiveStyle = MushafTextStyleMerger.mergeAyahStyle(
-          userStyle: widget.style,
-          modifier: widget.styleModifier,
-          pageNumber: ayah.page,
-          baseSize: effectiveFontSize,
-          scaleFactor: 1.0,
-        );
-
-        return Text(
-          ayah.codeV4,
-          textAlign: TextAlign.right,
-          style: effectiveStyle,
-        );
-      },
-    );
-  }
-
-  @override
-  void didUpdateWidget(AyahWidget oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget._ayahId != oldWidget._ayahId ||
-        widget._surah != oldWidget._surah ||
-        widget._ayah != oldWidget._ayah) {
-      _loadAyah();
-    }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _loadAyah();
-  }
-
-  /// Initiates the async fetch of Ayah data.
-  void _loadAyah() {
-    final repo = widget.repository ?? HiveQuranRepository.instance;
-    _future = widget._ayahId != null
-        ? repo.getAyah(widget._ayahId!, widget.removeNewLines)
-        : repo.getAyahBySurah(
-            widget._surah!,
-            widget._ayah!,
-            widget.removeNewLines,
-          );
-  }
+  Widget build(BuildContext context) => QuranDataBuilder<Ayah>(
+    request: (_ayahId, _surah, _ayah, removeNewLines),
+    repository: repository,
+    load: (repository) => _ayahId != null
+        ? repository.getAyah(_ayahId, removeNewLines)
+        : repository.getAyahBySurah(_surah!, _ayah!, removeNewLines),
+    loading: loadingWidget ?? MushafLoading.none,
+    errorBuilder: errorWidget == null
+        ? MushafErrorView.builder
+        : (_, _, _) => errorWidget!,
+    builder: (context, ayah) => GlyphText(
+      ayah.codeV4,
+      label: MushafLabels.of(context)
+          .ayah(ayah.numberInSurah, ayah.readableText),
+      textAlign: TextAlign.right,
+      style: MushafTextStyleMerger.mergeAyahStyle(
+        userStyle: style,
+        modifier: styleModifier,
+        color: MushafInk.of(context),
+        pageNumber: ayah.page,
+        baseSize: fontSize ?? style?.fontSize ?? MushafBaseFontSizes.ayah,
+      ),
+    ),
+  );
 }

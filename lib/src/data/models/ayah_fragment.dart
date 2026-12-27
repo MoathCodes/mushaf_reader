@@ -26,7 +26,6 @@ part 'ayah_fragment.freezed.dart';
 ///
 /// See also:
 /// - [QuranPage], which contains the full glyph text
-/// - [PageLine], which groups fragments by line
 /// - [SurahBlock], which groups fragments by Surah
 @freezed
 abstract class AyahFragment with _$AyahFragment {
@@ -46,5 +45,14 @@ abstract class AyahFragment with _$AyahFragment {
     ///
     /// Use with [start] to extract this fragment: `glyphText.substring(start, end)`
     required int end,
+
+    /// The verse number inside its surah, when the repository supplies it.
+    int? numberInSurah,
+
+    /// The verse in readable Arabic, for screen readers.
+    ///
+    /// [QuranPage.glyphText] holds page-font codes that no screen reader can
+    /// speak. When this is `null`, only the verse number is announced.
+    String? spokenText,
   }) = _AyahFragment;
 }

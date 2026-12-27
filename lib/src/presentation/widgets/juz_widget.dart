@@ -1,10 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:mushaf_reader/src/core/fonts.dart';
 import 'package:mushaf_reader/src/data/models/juz.dart';
 import 'package:mushaf_reader/src/data/models/mushaf_style.dart'
     show StyleModifier;
-import 'package:mushaf_reader/src/data/repository/hive_quran_repo.dart';
 import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
+import 'package:mushaf_reader/src/presentation/mushaf_ink.dart';
+import 'package:mushaf_reader/src/presentation/mushaf_labels.dart';
+import 'package:mushaf_reader/src/presentation/quran_data_builder.dart';
+import 'package:mushaf_reader/src/presentation/widgets/glyph_text.dart';
 
 /// A widget that displays the Juz (part) glyph marker.
 ///
@@ -45,7 +48,7 @@ import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
 /// See also:
 /// - [MushafPage], which displays the Juz widget in the header
 /// - [Juz], the data model for Juz information
-class JuzWidget extends StatefulWidget {
+class JuzWidget extends StatelessWidget {
   /// The Juz number to display (1-30).
   final int number;
 
@@ -106,88 +109,27 @@ class JuzWidget extends StatefulWidget {
   });
 
   @override
-  State<JuzWidget> createState() => _JuzWidgetState();
-}
-
-class _JuzWidgetState extends State<JuzWidget> {
-  Future<Juz?>? _future;
-  late IQuranRepository _repository;
-
-  @override
-  void initState() {
-    super.initState();
-    _repository = widget.repository ?? HiveQuranRepository.instance;
-    if (widget.juzData == null) {
-      _loadFuture();
-    }
-  }
-
-  @override
-  void didUpdateWidget(JuzWidget oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.repository != oldWidget.repository) {
-      _repository = widget.repository ?? HiveQuranRepository.instance;
-    }
-    if (widget.number != oldWidget.number ||
-        widget.repository != oldWidget.repository) {
-      _loadFuture();
-    }
-  }
-
-  void _loadFuture() {
-    _future = _repository.getJuz(widget.number);
-  }
-
-  @override
   Widget build(BuildContext context) {
-    // If data provided, use it directly
-    if (widget.juzData != null) {
-      return _buildContent(widget.juzData!);
-    }
-
-    // Try to get from repository cache
-    final cachedJuz = _repository.getJuzSync(widget.number);
-    if (cachedJuz != null) {
-      return _buildContent(cachedJuz);
-    }
-
-    // Fallback: load asynchronously
-    return FutureBuilder<Juz?>(
-      future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.hasData && snapshot.data != null) {
-          return _buildContent(snapshot.data!);
-        }
-        return const SizedBox.shrink();
-      },
+    if (juzData != null) return _text(context, juzData!);
+    return QuranDataBuilder<Juz>(
+      request: number,
+      repository: repository,
+      peek: (repository) => repository.getJuzSync(number),
+      load: (repository) => repository.getJuz(number),
+      builder: _text,
     );
   }
 
-  Widget _buildContent(Juz juz) {
-    // fontSize priority: fontSize param → textStyle.fontSize → 40.0
-    final effectiveFontSize =
-        widget.fontSize ?? widget.textStyle?.fontSize ?? 40.0;
-    final effectiveStyle = MushafTextStyleMerger.mergeBasmalahStyle(
-      userStyle: widget.textStyle,
-      modifier: widget.styleModifier,
-      baseSize: effectiveFontSize,
-      scaleFactor: 1.0,
-    );
-
-    return widget.onTap != null || widget.onLongPress != null
-        ? GestureDetector(
-            onTap: () => widget.onTap?.call(widget.number),
-            onLongPress: () => widget.onLongPress?.call(widget.number),
-            child: Text(
-              juz.codeV4,
-              textDirection: TextDirection.rtl,
-              style: effectiveStyle,
-            ),
-          )
-        : Text(
-            juz.codeV4,
-            textDirection: TextDirection.rtl,
-            style: effectiveStyle,
-          );
-  }
+  Widget _text(BuildContext context, Juz juz) => GlyphText(
+    juz.glyph,
+    label: MushafLabels.of(context).juz(juz),
+    onTap: onTap == null ? null : () => onTap!(number),
+    onLongPress: onLongPress == null ? null : () => onLongPress!(number),
+    style: MushafTextStyleMerger.mergeBasmalahStyle(
+      userStyle: textStyle,
+      modifier: styleModifier,
+      color: MushafInk.of(context),
+      baseSize: fontSize ?? textStyle?.fontSize ?? 40,
+    ),
+  );
 }

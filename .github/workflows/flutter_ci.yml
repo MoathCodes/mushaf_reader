@@ -2,39 +2,42 @@ name: Flutter CI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ main ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest version pubspec.yaml allows, the one in .fvmrc, and the
+        # newest stable.
+        flutter: ['3.47.1', '3.47.5', '3.50.4']
 
     steps:
     - uses: actions/checkout@v4
 
-    - name: Setup Flutter
-      uses: subosito/flutter-action@v2
+    - uses: subosito/flutter-action@v2
       with:
-        flutter-version-file: .fvmrc
+        flutter-version: ${{ matrix.flutter }}
         channel: stable
+        cache: true
 
-    - name: Install dependencies
-      run: flutter pub get
+    - run: flutter pub get
 
-    - name: Install example dependencies and generate localizations
-      run: |
-        cd example
-        flutter pub get
-        dart run slang
+    - name: Same version number everywhere
+      run: dart run tool/check_versions.dart
 
-    - name: Analyze
-      run: flutter analyze --no-fatal-infos
+    - run: flutter analyze lib
 
-    - name: Run tests
-      run: flutter test --concurrency=1
+    # Newer versions deprecate the Material import the tests and example use.
+    - if: matrix.flutter == '3.47.5'
+      run: flutter analyze lib test tool example
 
-    - name: Analyze example
-      run: |
-        cd example
-        flutter analyze --no-fatal-infos
+    - run: flutter test
+
+    - name: The package can be published
+      if: matrix.flutter == '3.47.5'
+      run: flutter pub publish --dry-run

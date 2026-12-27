@@ -3,10 +3,7 @@ import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
 /// One mushaf page slice of a multi-page ayah selection.
 class MushafPageRangeSlice {
   /// Creates a page slice.
-  const MushafPageRangeSlice({
-    required this.pageNumber,
-    required this.ayahIds,
-  });
+  const MushafPageRangeSlice({required this.pageNumber, required this.ayahIds});
 
   /// Mushaf page number (1–604).
   final int pageNumber;

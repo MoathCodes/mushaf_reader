@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'surah_block.dart';
@@ -9,6 +9,7 @@ part of 'surah_block.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -42,16 +43,21 @@ $SurahBlockCopyWith<SurahBlock> get copyWith => _$SurahBlockCopyWithImpl<SurahBl
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SurahBlock&&(identical(other.surahNumber, surahNumber) || other.surahNumber == surahNumber)&&(identical(other.glyph, glyph) || other.glyph == glyph)&&(identical(other.start, start) || other.start == start)&&(identical(other.end, end) || other.end == end)&&(identical(other.hasBasmalah, hasBasmalah) || other.hasBasmalah == hasBasmalah)&&const DeepCollectionEquality().equals(other.ayahs, ayahs));
+  final _this = this as SurahBlock;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SurahBlock&&(identical(other.surahNumber, _this.surahNumber) || other.surahNumber == _this.surahNumber)&&(identical(other.glyph, _this.glyph) || other.glyph == _this.glyph)&&(identical(other.start, _this.start) || other.start == _this.start)&&(identical(other.end, _this.end) || other.end == _this.end)&&(identical(other.hasBasmalah, _this.hasBasmalah) || other.hasBasmalah == _this.hasBasmalah)&&const DeepCollectionEquality().equals(other.ayahs, _this.ayahs));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,surahNumber,glyph,start,end,hasBasmalah,const DeepCollectionEquality().hash(ayahs));
+int get hashCode {
+  final _this = this as SurahBlock;
+  return Object.hash(runtimeType,_this.surahNumber,_this.glyph,_this.start,_this.end,_this.hasBasmalah,const DeepCollectionEquality().hash(_this.ayahs));
+}
 
 @override
 String toString() {
-  return 'SurahBlock(surahNumber: $surahNumber, glyph: $glyph, start: $start, end: $end, hasBasmalah: $hasBasmalah, ayahs: $ayahs)';
+  final _this = this as SurahBlock;
+  return 'SurahBlock(surahNumber: ${_this.surahNumber}, glyph: ${_this.glyph}, start: ${_this.start}, end: ${_this.end}, hasBasmalah: ${_this.hasBasmalah}, ayahs: ${_this.ayahs})';
 }
 
 
@@ -80,7 +86,7 @@ class _$SurahBlockCopyWithImpl<$Res>
 /// Create a copy of SurahBlock
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? surahNumber = null,Object? glyph = null,Object? start = null,Object? end = null,Object? hasBasmalah = null,Object? ayahs = null,}) {
-  return _then(_self.copyWith(
+  return _then(SurahBlock(
 surahNumber: null == surahNumber ? _self.surahNumber : surahNumber // ignore: cast_nullable_to_non_nullable
 as int,glyph: null == glyph ? _self.glyph : glyph // ignore: cast_nullable_to_non_nullable
 as String,start: null == start ? _self.start : start // ignore: cast_nullable_to_non_nullable
@@ -265,16 +271,18 @@ _$SurahBlockCopyWith<_SurahBlock> get copyWith => __$SurahBlockCopyWithImpl<_Sur
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SurahBlock&&(identical(other.surahNumber, surahNumber) || other.surahNumber == surahNumber)&&(identical(other.glyph, glyph) || other.glyph == glyph)&&(identical(other.start, start) || other.start == start)&&(identical(other.end, end) || other.end == end)&&(identical(other.hasBasmalah, hasBasmalah) || other.hasBasmalah == hasBasmalah)&&const DeepCollectionEquality().equals(other.ayahs, ayahs));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SurahBlock&&(identical(other.surahNumber, surahNumber) || other.surahNumber == surahNumber)&&(identical(other.glyph, glyph) || other.glyph == glyph)&&(identical(other.start, start) || other.start == start)&&(identical(other.end, end) || other.end == end)&&(identical(other.hasBasmalah, hasBasmalah) || other.hasBasmalah == hasBasmalah)&&const DeepCollectionEquality().equals(other.ayahs, ayahs));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,surahNumber,glyph,start,end,hasBasmalah,const DeepCollectionEquality().hash(ayahs));
+int get hashCode {
+    return Object.hash(runtimeType,surahNumber,glyph,start,end,hasBasmalah,const DeepCollectionEquality().hash(ayahs));
+}
 
 @override
 String toString() {
-  return 'SurahBlock(surahNumber: $surahNumber, glyph: $glyph, start: $start, end: $end, hasBasmalah: $hasBasmalah, ayahs: $ayahs)';
+    return 'SurahBlock(surahNumber: $surahNumber, glyph: $glyph, start: $start, end: $end, hasBasmalah: $hasBasmalah, ayahs: $ayahs)';
 }
 
 

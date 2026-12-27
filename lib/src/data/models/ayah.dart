@@ -1,6 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:mushaf_reader/src/core/hizb_quarter.dart';
-import 'package:mushaf_reader/src/data/ayah_id_resolver.dart';
+import 'package:mushaf_reader/src/data/models/ayah_reference.dart';
 import 'package:mushaf_reader/src/data/models/surah.dart';
 
 part 'ayah.freezed.dart';
@@ -133,21 +133,17 @@ abstract class Ayah with _$Ayah {
   int? get quarterInHizb =>
       hizbQuarter == null ? null : quarterInHizbFromQuarter(hizbQuarter!);
 
-  /// Resolves a surah/verse pair to the global ayah id (1–6236) without I/O.
+  /// This verse as a surah and verse number.
+  AyahReference get position =>
+      AyahReference(surah: surahNumber, ayah: numberInSurah);
+
+  /// The verse in readable Arabic: [uthmaniText], or [textPlain] without it.
   ///
-  /// Uses the standard Hafs verse-count table. Returns `null` when [surah] or
-  /// [ayahInSurah] is out of range. Prefer this over [AyahIdResolver.globalId]
-  /// when you do not have surah metadata from storage.
-  static int? globalIdFor({
-    required int surah,
-    required int ayahInSurah,
-  }) {
-    final starts = AyahIdResolver.buildStarts(const {});
-    return AyahIdResolver.globalId(
-      surah: surah,
-      ayahInSurah: ayahInSurah,
-      startsBySurah: starts,
-    );
+  /// Use this wherever the page font is not used: lists, notifications,
+  /// copied text. Empty when the repository supplied neither.
+  String get readableText {
+    final uthmani = uthmaniText?.trim() ?? '';
+    return uthmani.isNotEmpty ? uthmani : textPlain?.trim() ?? '';
   }
 
   /// Returns the QCF4 glyph text for rendering with the appropriate font.
@@ -166,9 +162,7 @@ abstract class Ayah with _$Ayah {
   /// Example (English): "Al-Baqara 255"
   /// Example (Arabic): "سُورَةُ ٱلْبَقَرَةِ 255"
   String referenceWithSurahName(Surah surah, {bool preferArabic = true}) {
-    final name = preferArabic
-        ? (surah.nameArabic ?? surah.nameEnglish ?? 'Surah ${surah.number}')
-        : (surah.nameEnglish ?? surah.nameArabic ?? 'Surah ${surah.number}');
+    final name = surah.localizedName(arabic: preferArabic);
     return '$name $numberInSurah';
   }
 

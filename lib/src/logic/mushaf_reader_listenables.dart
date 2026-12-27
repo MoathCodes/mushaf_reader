@@ -1,61 +1,33 @@
 import 'package:flutter/foundation.dart';
 import 'package:mushaf_reader/src/data/models/mushaf_page_info.dart';
 
-/// Narrow listenable for ayah highlight / selection state.
-///
-/// Use with [ListenableBuilder] when only [selectedAyahId] affects the subtree
-/// (for example ayah spans inside [MushafPage]).
+/// Tells listeners when the highlighted verse changes, and nothing else.
 abstract interface class MushafSelectionListenable implements Listenable {
-  /// The currently selected global ayah id, or `null` when cleared.
+  /// The highlighted verse's global id, or `null` when there is none.
   int? get selectedAyahId;
 }
 
-/// Narrow listenable for current page navigation and cached page metadata.
+/// Tells listeners when the page or its details change, and nothing else.
 ///
-/// Use with [ListenableBuilder] for headers, juz/surah chips, and other chrome
-/// that tracks [currentPage] / [currentPageInfo] without rebuilding on selection.
+/// Use it for page numbers, juz labels and other text around the reader.
 abstract interface class MushafPageListenable implements Listenable {
-  /// The current page number (1–604).
-  ///
-  /// In two-page mode this is the first page of the viewport.
+  /// The page on screen (1–604). With two pages, the first of them.
   int get currentPage;
 
-  /// The current page numbers as `(first, second)`.
-  (int, int) get currentPages;
+  /// The pages on screen. The second is `null` when one page is shown.
+  (int, int?) get currentPages;
 
-  /// Cached metadata for the active page(s); may be briefly `null` after a jump.
+  /// Details of [currentPage]. `null` until they are loaded.
   MushafPageInfo? get currentPageInfo;
 
-  /// Cached metadata for both pages in a spread.
+  /// Details of both pages in [currentPages].
   (MushafPageInfo?, MushafPageInfo?) get currentPagesInfo;
 
-  /// Pages shown per viewport (`1` or `2`).
+  /// Pages shown side by side: 1 or 2.
   int get pagesPerViewport;
 }
 
-/// Merges multiple [Listenable]s so legacy `controller.addListener` hears all.
-@visibleForTesting
-class MergedListenable implements Listenable {
-  MergedListenable(this._parts);
-
-  final List<Listenable> _parts;
-
-  @override
-  void addListener(VoidCallback listener) {
-    for (final part in _parts) {
-      part.addListener(listener);
-    }
-  }
-
-  @override
-  void removeListener(VoidCallback listener) {
-    for (final part in _parts) {
-      part.removeListener(listener);
-    }
-  }
-}
-
-/// Internal [ChangeNotifier] backing [MushafSelectionListenable].
+/// The controller's private side of [MushafSelectionListenable].
 class MushafSelectionNotifier extends ChangeNotifier
     implements MushafSelectionListenable {
   int? _selectedAyahId;
@@ -63,61 +35,35 @@ class MushafSelectionNotifier extends ChangeNotifier
   @override
   int? get selectedAyahId => _selectedAyahId;
 
-  void update(int? ayahId) {
-    if (_selectedAyahId == ayahId) return;
-    _selectedAyahId = ayahId;
+  set selectedAyahId(int? value) {
+    if (_selectedAyahId == value) return;
+    _selectedAyahId = value;
     notifyListeners();
   }
-
-  void clear() => update(null);
 }
 
-/// Internal [ChangeNotifier] backing [MushafPageListenable].
+/// The controller's private side of [MushafPageListenable].
 class MushafPageNotifier extends ChangeNotifier
     implements MushafPageListenable {
-  int _currentPage = 1;
-  int _pagesPerViewport = 1;
-  MushafPageInfo? _currentPageInfo;
-  MushafPageInfo? _nextPageInfo;
+  /// Starts on [currentPage] with nothing loaded.
+  MushafPageNotifier(this.currentPage, this.pagesPerViewport);
 
   @override
-  int get currentPage => _currentPage;
+  int currentPage;
 
   @override
-  (int, int) get currentPages => (_currentPage, _currentPage + 1);
+  int pagesPerViewport;
 
   @override
-  MushafPageInfo? get currentPageInfo =>
-      _pagesPerViewport == 2 && _nextPageInfo != null
-      ? _nextPageInfo
-      : _currentPageInfo;
+  (int, int?) get currentPages =>
+      (currentPage, pagesPerViewport == 2 ? currentPage + 1 : null);
 
   @override
-  (MushafPageInfo?, MushafPageInfo?) get currentPagesInfo =>
-      (_currentPageInfo, _nextPageInfo);
+  (MushafPageInfo?, MushafPageInfo?) currentPagesInfo = (null, null);
 
   @override
-  int get pagesPerViewport => _pagesPerViewport;
+  MushafPageInfo? get currentPageInfo => currentPagesInfo.$1;
 
-  void setPagesPerViewport(int value) {
-    if (_pagesPerViewport == value) return;
-    _pagesPerViewport = value;
-  }
-
-  void setCurrentPage(int page) {
-    if (_currentPage == page) return;
-    _currentPage = page;
-    _currentPageInfo = null;
-    _nextPageInfo = null;
-  }
-
-  void setPageInfo({
-    required MushafPageInfo info,
-    MushafPageInfo? nextInfo,
-  }) {
-    _currentPageInfo = info;
-    _nextPageInfo = nextInfo;
-  }
-
-  void notifyPageChanged() => notifyListeners();
+  /// Tells listeners that something above changed.
+  void notify() => notifyListeners();
 }

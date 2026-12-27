@@ -5,28 +5,16 @@ void main() {
   group('MushafPageRangeLayout.basmalah rules', () {
     test('hides basmalah for Al-Fatiha and At-Tawbah', () {
       final block = _block(surahNumber: 1, ayahIds: [1]);
-      expect(
-        MushafPageRangeLayout.shouldShowBasmalah(block, {1}),
-        isFalse,
-      );
+      expect(MushafPageRangeLayout.shouldShowBasmalah(block, {1}), isFalse);
 
       final tawbah = _block(surahNumber: 9, ayahIds: [100]);
-      expect(
-        MushafPageRangeLayout.shouldShowBasmalah(tawbah, {100}),
-        isFalse,
-      );
+      expect(MushafPageRangeLayout.shouldShowBasmalah(tawbah, {100}), isFalse);
     });
 
     test('shows basmalah when selection starts a normal surah block', () {
       final block = _block(surahNumber: 2, ayahIds: [8, 9]);
-      expect(
-        MushafPageRangeLayout.shouldShowBasmalah(block, {8}),
-        isTrue,
-      );
-      expect(
-        MushafPageRangeLayout.shouldShowBasmalah(block, {9}),
-        isFalse,
-      );
+      expect(MushafPageRangeLayout.shouldShowBasmalah(block, {8}), isTrue);
+      expect(MushafPageRangeLayout.shouldShowBasmalah(block, {9}), isFalse);
     });
   });
 
@@ -44,18 +32,9 @@ void main() {
     test('shows header for any selected ayah in the block', () {
       final block = _block(surahNumber: 2, ayahIds: [8, 9]);
 
-      expect(
-        MushafPageRangeLayout.shouldShowSurahHeader(block, {8}),
-        isTrue,
-      );
-      expect(
-        MushafPageRangeLayout.shouldShowSurahHeader(block, {9}),
-        isTrue,
-      );
-      expect(
-        MushafPageRangeLayout.shouldShowSurahHeader(block, {10}),
-        isFalse,
-      );
+      expect(MushafPageRangeLayout.shouldShowSurahHeader(block, {8}), isTrue);
+      expect(MushafPageRangeLayout.shouldShowSurahHeader(block, {9}), isTrue);
+      expect(MushafPageRangeLayout.shouldShowSurahHeader(block, {10}), isFalse);
     });
 
     test('shows header for mid-page surah blocks without basmalah', () {
@@ -78,7 +57,10 @@ void main() {
       ]);
 
       expect(MushafPageRangeLayout.surahHeaderPossible(page, [6200]), isTrue);
-      expect(MushafPageRangeLayout.surahHeaderPossible(page, [1, 6200]), isTrue);
+      expect(
+        MushafPageRangeLayout.surahHeaderPossible(page, [1, 6200]),
+        isTrue,
+      );
       expect(MushafPageRangeLayout.surahHeaderPossible(page, []), isFalse);
     });
   });
@@ -86,7 +68,11 @@ void main() {
   group('MushafPageRangeLayout.newline compaction', () {
     test('newlinesWouldCompact is true when any block compacts', () {
       final page = _page([
-        _block(surahNumber: 100, ayahIds: [6000, 6001, 6002], hasBasmalah: false),
+        _block(
+          surahNumber: 100,
+          ayahIds: [6000, 6001, 6002],
+          hasBasmalah: false,
+        ),
       ]);
 
       expect(
@@ -101,15 +87,18 @@ void main() {
 
     test('strips when selection starts mid surah block', () {
       final page = _page([
-        _block(surahNumber: 100, ayahIds: [6000, 6001, 6002], hasBasmalah: false),
+        _block(
+          surahNumber: 100,
+          ayahIds: [6000, 6001, 6002],
+          hasBasmalah: false,
+        ),
       ]);
 
       expect(
-        MushafPageRangeLayout.shouldCompactNewlines(
-          page,
-          page.surahs.first,
-          {6001, 6002},
-        ),
+        MushafPageRangeLayout.shouldCompactNewlines(page, page.surahs.first, {
+          6001,
+          6002,
+        }),
         isTrue,
       );
     });
@@ -120,11 +109,9 @@ void main() {
       ]);
 
       expect(
-        MushafPageRangeLayout.shouldCompactNewlines(
-          page,
-          page.surahs.first,
-          {6200},
-        ),
+        MushafPageRangeLayout.shouldCompactNewlines(page, page.surahs.first, {
+          6200,
+        }),
         isFalse,
       );
     });
@@ -135,19 +122,15 @@ void main() {
       ]);
 
       expect(
-        MushafPageRangeLayout.shouldCompactNewlines(
-          page,
-          page.surahs.first,
-          {6000},
-        ),
+        MushafPageRangeLayout.shouldCompactNewlines(page, page.surahs.first, {
+          6000,
+        }),
         isFalse,
       );
       expect(
-        MushafPageRangeLayout.shouldCompactNewlines(
-          page,
-          page.surahs.first,
-          {6001},
-        ),
+        MushafPageRangeLayout.shouldCompactNewlines(page, page.surahs.first, {
+          6001,
+        }),
         isTrue,
       );
     });
@@ -156,10 +139,7 @@ void main() {
   group('MushafPageRangeLayout.contiguous ids', () {
     test('contiguousGlobalIds is inclusive', () {
       expect(
-        MushafPageRangeLayout.contiguousGlobalIds(
-          startAyahId: 3,
-          endAyahId: 5,
-        ),
+        MushafPageRangeLayout.contiguousGlobalIds(startAyahId: 3, endAyahId: 5),
         [3, 4, 5],
       );
     });
@@ -184,7 +164,6 @@ QuranPage _page(List<SurahBlock> surahs) {
   return QuranPage(
     pageNumber: 1,
     glyphText: 'glyph',
-    lines: const [],
     surahs: surahs,
     juzNumber: 1,
   );
@@ -203,11 +182,7 @@ SurahBlock _block({
     hasBasmalah: hasBasmalah,
     ayahs: [
       for (var i = 0; i < ayahIds.length; i++)
-        AyahFragment(
-          ayahId: ayahIds[i],
-          start: i,
-          end: i + 1,
-        ),
+        AyahFragment(ayahId: ayahIds[i], start: i, end: i + 1),
     ],
   );
 }

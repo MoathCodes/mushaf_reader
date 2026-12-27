@@ -1,11 +1,17 @@
-import 'package:flutter/material.dart';
-import 'package:mushaf_reader/mushaf_reader.dart';
+import 'package:flutter/widgets.dart';
+import 'package:mushaf_reader/src/core/fonts.dart';
 import 'package:mushaf_reader/src/core/mushaf_layout.dart';
 import 'package:mushaf_reader/src/core/mushaf_page_range_layout.dart';
+import 'package:mushaf_reader/src/data/models/mushaf_style.dart';
+import 'package:mushaf_reader/src/data/models/quran_page.dart';
 import 'package:mushaf_reader/src/data/mushaf_page_range_resolver.dart';
-import 'package:mushaf_reader/src/data/repository/hive_quran_repo.dart';
+import 'package:mushaf_reader/src/data/repository/bundled_quran_repository.dart';
 import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
+import 'package:mushaf_reader/src/logic/mushaf_reader_controller.dart';
+import 'package:mushaf_reader/src/presentation/mushaf_error_view.dart';
+import 'package:mushaf_reader/src/presentation/mushaf_ink.dart';
 import 'package:mushaf_reader/src/presentation/mushaf_loading.dart';
+import 'package:mushaf_reader/src/presentation/quran_data_builder.dart';
 import 'package:mushaf_reader/src/presentation/widgets/mushaf_page_surah_blocks.dart';
 
 /// Renders mushaf text for a full page or a subset of ayahs on one or more pages.
@@ -39,7 +45,7 @@ import 'package:mushaf_reader/src/presentation/widgets/mushaf_page_surah_blocks.
 /// borders, and image capture as needed.
 ///
 /// See also: [MushafPage], [MushafPageRangeLayout].
-class MushafPageRange extends StatefulWidget {
+class MushafPageRange extends StatelessWidget {
   /// Renders a contiguous ayah range on one mushaf page.
   const MushafPageRange.onPage({
     required this.page,
@@ -54,10 +60,15 @@ class MushafPageRange extends StatefulWidget {
     this.preserveMushafLineBreaks = false,
     this.isDark,
     this.loadingWidget,
+    this.errorBuilder,
     this.textDirection = TextDirection.rtl,
     this.sliceSpacing = 16,
     super.key,
-  }) : startAyahIdGlobal = null,
+  }) : assert(
+         (startAyahId == null) == (endAyahId == null),
+         'Give both startAyahId and endAyahId, or neither for the whole page',
+       ),
+       startAyahIdGlobal = null,
        endAyahIdGlobal = null,
        ayahIds = null;
 
@@ -73,6 +84,7 @@ class MushafPageRange extends StatefulWidget {
     this.preserveMushafLineBreaks = false,
     this.isDark,
     this.loadingWidget,
+    this.errorBuilder,
     this.textDirection = TextDirection.rtl,
     this.sliceSpacing = 16,
     super.key,
@@ -86,7 +98,7 @@ class MushafPageRange extends StatefulWidget {
 
   /// Renders an explicit ordered list of ayah ids (grouped by page internally).
   const MushafPageRange.ayahIds({
-    required List<int> ayahIds,
+    required List<int> this.ayahIds,
     this.controller,
     this.repository,
     this.style,
@@ -95,6 +107,7 @@ class MushafPageRange extends StatefulWidget {
     this.preserveMushafLineBreaks = false,
     this.isDark,
     this.loadingWidget,
+    this.errorBuilder,
     this.textDirection = TextDirection.rtl,
     this.sliceSpacing = 16,
     super.key,
@@ -103,13 +116,14 @@ class MushafPageRange extends StatefulWidget {
        endAyahId = null,
        startAyahIdGlobal = null,
        endAyahIdGlobal = null,
-       pageData = null,
-       ayahIds = ayahIds;
+       pageData = null;
 
   /// Mushaf page number for [MushafPageRange.onPage].
   final int? page;
 
   /// Inclusive range start on [page] for [MushafPageRange.onPage].
+  ///
+  /// Without [startAyahId] and [endAyahId] the whole page is shown.
   final int? startAyahId;
 
   /// Inclusive range end on [page] for [MushafPageRange.onPage].
@@ -148,11 +162,16 @@ class MushafPageRange extends StatefulWidget {
 
   /// Surah banner SVG variant.
   ///
-  /// When null, follows [Theme.of] brightness.
+  /// When null, uses the dark banner where the app's text is light.
   final bool? isDark;
 
   /// Shown while page data is loading.
   final Widget? loadingWidget;
+
+  /// Shown when the passage could not be loaded.
+  ///
+  /// Defaults to a line of text and a button that tries again.
+  final MushafErrorBuilder? errorBuilder;
 
   /// Reading direction for the passage column.
   final TextDirection textDirection;
@@ -161,251 +180,127 @@ class MushafPageRange extends StatefulWidget {
   final double sliceSpacing;
 
   @override
-  State<MushafPageRange> createState() => _MushafPageRangeState();
-}
+  Widget build(BuildContext context) => QuranDataBuilder<List<_Slice>>(
+    request: (
+      page,
+      pageData,
+      startAyahId ?? startAyahIdGlobal,
+      endAyahId ?? endAyahIdGlobal,
+      ayahIds?.join(','),
+    ),
+    repository: controller?.repository ?? repository,
+    peek: (repository) {
+      if (page == null) return null;
+      final data = pageData ?? repository.peekCachedPage(page!);
+      return data == null ? null : [_sliceOf(data)];
+    },
+    load: _load,
+    loading: loadingWidget ?? MushafLoading.none,
+    errorBuilder: errorBuilder ?? MushafErrorView.builder,
+    builder: _passage,
+  );
 
-class _LoadedSlice {
-  const _LoadedSlice({
-    required this.pageNumber,
-    required this.page,
-    required this.ayahIds,
-  });
+  _Slice _sliceOf(QuranPage data) => (
+    page: data,
+    ayahIds: startAyahId == null
+        ? MushafPageRangeLayout.orderedAyahIdsOnPage(data)
+        : MushafPageRangeLayout.contiguousIdsOnPage(
+            data,
+            startAyahId: startAyahId!,
+            endAyahId: endAyahId!,
+          ),
+  );
 
-  final int pageNumber;
-  final QuranPage page;
-  final List<int> ayahIds;
-}
-
-class _MushafPageRangeState extends State<MushafPageRange> {
-  late IQuranRepository _repository;
-  List<_LoadedSlice>? _slices;
-  Object? _loadError;
-
-  /// Drops stale async results when the selection changes mid-load.
-  int _loadGeneration = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _repository = _resolveRepository();
-    _loadSlices();
-  }
-
-  @override
-  void didUpdateWidget(covariant MushafPageRange oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.controller != oldWidget.controller ||
-        widget.repository != oldWidget.repository) {
-      _repository = _resolveRepository();
-    }
-    if (_selectionChanged(oldWidget)) {
-      _loadSlices();
-    } else if (widget.pageData != oldWidget.pageData && widget.pageData != null) {
-      _applyPreloadedSinglePage();
-    }
-  }
-
-  IQuranRepository _resolveRepository() {
-    return widget.controller?.repository ??
-        widget.repository ??
-        HiveQuranRepository.instance;
-  }
-
-  bool _selectionChanged(MushafPageRange oldWidget) {
-    return widget.page != oldWidget.page ||
-        widget.startAyahId != oldWidget.startAyahId ||
-        widget.endAyahId != oldWidget.endAyahId ||
-        widget.startAyahIdGlobal != oldWidget.startAyahIdGlobal ||
-        widget.endAyahIdGlobal != oldWidget.endAyahIdGlobal ||
-        widget.ayahIds != oldWidget.ayahIds;
-  }
-
-  Future<void> _loadSlices() async {
-    final generation = ++_loadGeneration;
-    _loadError = null;
-    _slices = null;
-    if (mounted) setState(() {});
-
-    try {
-      final slices = await _resolveSlices();
-      if (!mounted || generation != _loadGeneration) return;
-      setState(() => _slices = slices);
-    } on Object catch (error) {
-      if (!mounted || generation != _loadGeneration) return;
-      setState(() => _loadError = error);
-    }
-  }
-
-  void _applyPreloadedSinglePage() {
-    if (widget.page == null || widget.pageData == null) return;
-    final ids = _orderedAyahIdsForSinglePage(widget.pageData!);
-    setState(
-      () => _slices = [
-        _LoadedSlice(
-          pageNumber: widget.page!,
-          page: widget.pageData!,
-          ayahIds: ids,
-        ),
-      ],
-    );
-  }
-
-  List<int> _orderedAyahIdsForSinglePage(QuranPage page) {
-    if (widget.startAyahId != null && widget.endAyahId != null) {
-      return MushafPageRangeLayout.contiguousIdsOnPage(
-        page,
-        startAyahId: widget.startAyahId!,
-        endAyahId: widget.endAyahId!,
-      );
-    }
-    return MushafPageRangeLayout.orderedAyahIdsOnPage(page);
-  }
-
-  Future<List<_LoadedSlice>> _resolveSlices() async {
-    if (widget.page != null) {
-      final pageNumber = widget.page!;
-      final page =
-          widget.pageData ??
-          _repository.peekCachedPage(pageNumber) ??
-          await _repository.getPage(pageNumber);
-      final ayahIds = _orderedAyahIdsForSinglePage(page);
-      return [
-        _LoadedSlice(
-          pageNumber: pageNumber,
-          page: page,
-          ayahIds: ayahIds,
-        ),
-      ];
-    }
-
-    final orderedIds = widget.ayahIds ??
+  Future<List<_Slice>> _load(IQuranRepository repository) async {
+    if (page != null) return [_sliceOf(await repository.getPage(page!))];
+    final ids =
+        ayahIds ??
         MushafPageRangeLayout.contiguousGlobalIds(
-          startAyahId: widget.startAyahIdGlobal!,
-          endAyahId: widget.endAyahIdGlobal!,
+          startAyahId: startAyahIdGlobal!,
+          endAyahId: endAyahIdGlobal!,
         );
-
-    final resolved = await resolvePageRangeSlices(orderedIds, _repository);
-    final loaded = <_LoadedSlice>[];
-    for (final slice in resolved) {
-      final page =
-          _repository.peekCachedPage(slice.pageNumber) ??
-          await _repository.getPage(slice.pageNumber);
-      loaded.add(
-        _LoadedSlice(
-          pageNumber: slice.pageNumber,
-          page: page,
+    return [
+      for (final slice in await resolvePageRangeSlices(ids, repository))
+        (
+          page: await repository.getPage(slice.pageNumber),
           ayahIds: slice.ayahIds,
         ),
-      );
-    }
-    return loaded;
+    ];
   }
 
-  @override
-  Widget build(BuildContext context) {
-    if (_loadError != null) {
-      return widget.loadingWidget ?? MushafLoading.none;
-    }
-    final slices = _slices;
-    if (slices == null || slices.isEmpty) {
-      return widget.loadingWidget ?? MushafLoading.none;
-    }
-
-    final style = widget.style ?? const MushafStyle();
-    final scaleConfig = style.scale;
-
-    return Directionality(
-      textDirection: widget.textDirection,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final availableWidth = constraints.maxWidth.isFinite
-              ? constraints.maxWidth
-              : scaleConfig.referenceWidth;
-
-          final children = <Widget>[];
-          for (var i = 0; i < slices.length; i++) {
-            final slice = slices[i];
-            if (i > 0) {
-              children.add(SizedBox(height: widget.sliceSpacing));
-            }
-            children.add(
-              _buildSlice(
-                context: context,
-                slice: slice,
-                style: style,
-                availableWidth: availableWidth,
-              ),
-            );
-          }
-
-          final content = Column(
+  Widget _passage(BuildContext context, List<_Slice> slices) {
+    final background = style?.backgroundColor;
+    final paper = MushafInk.paper(context, background);
+    final passage = MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.noScaling, boldText: false),
+      child: Directionality(
+        textDirection: textDirection,
+        child: LayoutBuilder(
+          builder: (context, constraints) => Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
-          );
-
-          if (style.backgroundColor == null) {
-            return content;
-          }
-          return ColoredBox(color: style.backgroundColor!, child: content);
-        },
+            children: [
+              for (final (index, slice) in slices.indexed) ...[
+                if (index > 0) SizedBox(height: sliceSpacing),
+                _buildSlice(slice, constraints.maxWidth, MushafInk.on(paper)),
+              ],
+            ],
+          ),
+        ),
       ),
+    );
+    return MushafInk(
+      paper: paper,
+      child: background == null
+          ? passage
+          : ColoredBox(color: background, child: passage),
     );
   }
 
-  Widget _buildSlice({
-    required BuildContext context,
-    required _LoadedSlice slice,
-    required MushafStyle style,
-    required double availableWidth,
-  }) {
-    final scaleConfig = style.scale;
-    // Unbounded height → contain == width-fit; boost ≤ width-fit (no H-scroll).
+  Widget _buildSlice(_Slice slice, double availableWidth, Color ink) {
+    final mushafStyle = style ?? const MushafStyle();
+    final scaleConfig = mushafStyle.scale;
+    // The height is open, so the text takes the width it is given.
     final scale = resolvePageScale(
       scaleConfig: scaleConfig,
-      availableWidth: availableWidth,
+      availableWidth: availableWidth.isFinite
+          ? availableWidth
+          : scaleConfig.referenceWidth,
       availableHeight: double.infinity,
     );
-
-    final contentWidth = scaleConfig.referenceWidth * scale;
-    final ayahFontSize = snapToDevicePixel(
-      context,
-      scaleConfig.getAyahFontSize(scale),
-    );
-    final basmalahFontSize = snapToDevicePixel(
-      context,
-      scaleConfig.getBasmalahFontSize(scale),
-    );
-
+    final width = scaleConfig.referenceWidth * scale;
     final ayahStyle = MushafTextStyleMerger.mergeAyahStyle(
-      userStyle: style.ayahStyle,
-      modifier: style.ayahStyleModifier,
-      pageNumber: slice.pageNumber,
-      baseSize: ayahFontSize,
+      userStyle: mushafStyle.ayahStyle,
+      modifier: mushafStyle.ayahStyleModifier,
+      pageNumber: slice.page.pageNumber,
+      baseSize: scaleConfig.getAyahFontSize(scale),
+      color: ink,
     );
 
     return Center(
       child: SizedBox(
-        width: contentWidth,
+        width: width,
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ...MushafPageSurahBlocks.build(
               data: slice.page,
-              pageNumber: slice.pageNumber,
-              width: contentWidth,
+              repository:
+                  controller?.repository ??
+                  repository ??
+                  BundledQuranRepository.shared,
+              width: width,
               scale: scale,
               defaultAyahStyle: ayahStyle,
               activeStyle: ayahStyle,
-              mushafStyle: style,
-              basmalahFontSize: basmalahFontSize,
-              isDark: widget.isDark,
+              mushafStyle: mushafStyle,
+              basmalahFontSize: scaleConfig.getBasmalahFontSize(scale),
+              isDark: isDark,
               selectedAyahIds: slice.ayahIds.toSet(),
-              showSurahHeader: widget.showSurahHeader,
-              showBasmalah: widget.showBasmalah,
-              preserveMushafLineBreaks: widget.preserveMushafLineBreaks,
-              addTrailingSpacer: false,
+              showSurahHeader: showSurahHeader,
+              showBasmalah: showBasmalah,
+              preserveMushafLineBreaks: preserveMushafLineBreaks,
             ),
           ],
         ),
@@ -413,3 +308,6 @@ class _MushafPageRangeState extends State<MushafPageRange> {
     );
   }
 }
+
+/// The chosen verses of one page.
+typedef _Slice = ({QuranPage page, List<int> ayahIds});

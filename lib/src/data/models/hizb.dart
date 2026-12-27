@@ -1,11 +1,12 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:mushaf_reader/src/core/arabic_ordinals.dart';
 
 part 'hizb.freezed.dart';
 
 /// Represents a Hizb (half-juz) division of the Holy Quran.
 ///
 /// The Quran has 30 Juzs and 60 Hizbs (2 per Juz). Bounds are derived from
-/// per-ayah [Ayah.hizbQuarter] values (1–240) at hive generation time.
+/// per-ayah [Ayah.hizbQuarter] values (1–240).
 @freezed
 abstract class Hizb with _$Hizb {
   /// Creates a [Hizb] with its number and denormalized start metadata.
@@ -36,4 +37,10 @@ abstract class Hizb with _$Hizb {
   }) = _Hizb;
 
   const Hizb._();
+
+  /// The name in Arabic, such as `الحزب الأول`.
+  String get nameArabic => 'الحزب ${arabicOrdinal(number)}';
+
+  /// The name in English, such as `Hizb 1`.
+  String get nameEnglish => 'Hizb $number';
 }

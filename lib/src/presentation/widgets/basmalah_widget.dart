@@ -1,7 +1,11 @@
-import 'package:flutter/material.dart';
-import 'package:mushaf_reader/mushaf_reader.dart';
-import 'package:mushaf_reader/src/data/repository/hive_quran_repo.dart';
+import 'package:flutter/widgets.dart';
+import 'package:mushaf_reader/src/core/fonts.dart';
+import 'package:mushaf_reader/src/data/models/mushaf_style.dart'
+    show StyleModifier;
 import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
+import 'package:mushaf_reader/src/presentation/mushaf_ink.dart';
+import 'package:mushaf_reader/src/presentation/quran_data_builder.dart';
+import 'package:mushaf_reader/src/presentation/widgets/glyph_text.dart';
 
 /// A widget that displays the Basmalah (بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ).
 ///
@@ -42,7 +46,7 @@ import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
 /// - [SurahHeaderWidget], which is typically shown with the Basmalah
 /// - [MushafPage], which handles Basmalah display logic
 /// - [MushafFonts], for font constants
-class BasmalahWidget extends StatefulWidget {
+class BasmalahWidget extends StatelessWidget {
   /// The font size for the Basmalah text.
   ///
   /// If not provided, uses the base Basmalah font size (18).
@@ -86,81 +90,30 @@ class BasmalahWidget extends StatefulWidget {
     this.repository,
   });
 
-  @override
-  State<BasmalahWidget> createState() => _BasmalahWidgetState();
-}
-
-class _BasmalahWidgetState extends State<BasmalahWidget> {
-  Future<String?>? _future;
-  late IQuranRepository _repository;
-
-  @override
-  void initState() {
-    super.initState();
-    _repository = widget.repository ?? HiveQuranRepository.instance;
-    if (widget.glyph == null) {
-      _loadFuture();
-    }
-  }
-
-  @override
-  void didUpdateWidget(BasmalahWidget oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.repository != oldWidget.repository) {
-      _repository = widget.repository ?? HiveQuranRepository.instance;
-      if (widget.glyph == null) {
-        _loadFuture();
-      }
-    }
-  }
-
-  void _loadFuture() {
-    _future = _repository.getBasmalah().then(
-      (value) => value,
-    ); // getBasmalah returns String, we want String? for FutureBuilder logic consistency
-  }
+  /// What a screen reader speaks: verse 1:1 as it is written in the Mushaf.
+  static const spokenText = 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
 
   @override
   Widget build(BuildContext context) {
-    // If glyph provided, use it directly
-    if (widget.glyph != null && widget.glyph!.isNotEmpty) {
-      return _buildText(widget.glyph!);
-    }
-
-    // Try to get from repository cache
-    final cachedGlyph = _repository.getBasmalahSync();
-    if (cachedGlyph != null && cachedGlyph.isNotEmpty) {
-      return _buildText(cachedGlyph);
-    }
-
-    // Fallback: load asynchronously
-    return FutureBuilder<String?>(
-      future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.hasData && snapshot.data!.isNotEmpty) {
-          return _buildText(snapshot.data!);
-        }
-        return const SizedBox.shrink();
-      },
+    if (glyph?.isNotEmpty ?? false) return _text(context, glyph!);
+    return QuranDataBuilder<String>(
+      request: 'basmalah',
+      repository: repository,
+      peek: (repository) => repository.getBasmalahSync(),
+      load: (repository) => repository.getBasmalah(),
+      builder: _text,
     );
   }
 
-  Widget _buildText(String glyphText) {
-    final effectiveStyle = MushafTextStyleMerger.mergeBasmalahStyle(
-      userStyle: widget.textStyle,
-      modifier: widget.styleModifier,
-      baseSize:
-          widget.fontSize ??
-          widget.textStyle?.fontSize ??
-          MushafBaseFontSizes.basmalah,
-      scaleFactor: 1.0,
-    );
-
-    return Text(
-      glyphText,
-      textDirection: TextDirection.rtl,
-      textAlign: TextAlign.center,
-      style: effectiveStyle,
-    );
-  }
+  Widget _text(BuildContext context, String glyph) => GlyphText(
+    glyph,
+    label: spokenText,
+    textAlign: TextAlign.center,
+    style: MushafTextStyleMerger.mergeBasmalahStyle(
+      userStyle: textStyle,
+      modifier: styleModifier,
+      color: MushafInk.of(context),
+      baseSize: fontSize ?? textStyle?.fontSize ?? MushafBaseFontSizes.basmalah,
+    ),
+  );
 }

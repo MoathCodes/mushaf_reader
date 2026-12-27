@@ -1,10 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:mushaf_reader/src/core/fonts.dart';
 import 'package:mushaf_reader/src/data/models/mushaf_style.dart'
     show StyleModifier;
 import 'package:mushaf_reader/src/data/models/surah.dart';
-import 'package:mushaf_reader/src/data/repository/hive_quran_repo.dart';
 import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
+import 'package:mushaf_reader/src/presentation/mushaf_ink.dart';
+import 'package:mushaf_reader/src/presentation/mushaf_labels.dart';
+import 'package:mushaf_reader/src/presentation/quran_data_builder.dart';
+import 'package:mushaf_reader/src/presentation/widgets/glyph_text.dart';
 
 /// A widget that displays a Surah name using the QCF4 Basmalah font.
 ///
@@ -26,11 +29,11 @@ import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
 ///
 /// ```dart
 /// // Default styling
-/// SurahNameWidget(name: 'سُورَةُ ٱلْفَاتِحَة')
+/// SurahNameWidget.fromSurahNumber(1)
 ///
 /// // Custom styling (font family is preserved)
 /// SurahNameWidget(
-///   name: 'سُورَةُ ٱلْبَقَرَة',
+///   surahData: surah,
 ///   textStyle: TextStyle(fontSize: 24, color: Colors.green),
 /// )
 /// ```
@@ -38,7 +41,7 @@ import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
 /// See also:
 /// - [SurahHeaderWidget], which uses this with an SVG banner
 /// - [MushafFonts.basmalahFamily], the font used for rendering
-class SurahNameWidget extends StatefulWidget {
+class SurahNameWidget extends StatelessWidget {
   /// The Surah data to display.
   ///
   /// If provided, the widget renders directly.
@@ -84,15 +87,14 @@ class SurahNameWidget extends StatefulWidget {
   /// Creates a SurahNameWidget with surah data.
   const SurahNameWidget({
     super.key,
-    required Surah surahData,
+    required Surah this._surahData,
     this.fontSize,
     this.textStyle,
     this.styleModifier,
     this.onTap,
     this.onLongPress,
     this.repository,
-  }) : _surahData = surahData,
-       _surahNumber = null;
+  }) : _surahNumber = null;
 
   /// Creates a SurahNameWidget that loads surah data asynchronously.
   ///
@@ -110,74 +112,27 @@ class SurahNameWidget extends StatefulWidget {
        _surahNumber = surahNumber;
 
   @override
-  State<SurahNameWidget> createState() => _SurahNameWidgetState();
-}
-
-class _SurahNameWidgetState extends State<SurahNameWidget> {
-  Future<Surah?>? _future;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget._surahData == null && widget._surahNumber != null) {
-      _loadFuture();
-    }
-  }
-
-  @override
-  void didUpdateWidget(SurahNameWidget oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget._surahNumber != oldWidget._surahNumber) {
-      _loadFuture();
-    }
-  }
-
-  void _loadFuture() {
-    _future = (widget.repository ?? HiveQuranRepository.instance).getSurah(
-      widget._surahNumber!,
-    );
-  }
-
-  @override
   Widget build(BuildContext context) {
-    // If we have surah data, render directly
-    if (widget._surahData != null) {
-      return _buildContent(widget._surahData!);
-    }
-
-    // Otherwise, load asynchronously
-    return FutureBuilder<Surah?>(
-      future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting ||
-            !snapshot.hasData ||
-            snapshot.data == null) {
-          return const SizedBox.shrink();
-        }
-        return _buildContent(snapshot.data!);
-      },
+    if (_surahData != null) return _text(context, _surahData);
+    return QuranDataBuilder<Surah>(
+      request: _surahNumber!,
+      repository: repository,
+      peek: (repository) => repository.getSurahSync(_surahNumber),
+      load: (repository) => repository.getSurah(_surahNumber),
+      builder: _text,
     );
   }
 
-  Widget _buildContent(Surah surahData) {
-    final effectiveStyle = MushafTextStyleMerger.mergeBasmalahStyle(
-      userStyle: widget.textStyle,
-      modifier: widget.styleModifier,
-      baseSize:
-          widget.fontSize ??
-          widget.textStyle?.fontSize ??
-          MushafBaseFontSizes.basmalah,
-      scaleFactor: 1.0,
-    );
-
-    if (widget.onTap != null || widget.onLongPress != null) {
-      return GestureDetector(
-        onTap: () => widget.onTap?.call(surahData.number),
-        onLongPress: () => widget.onLongPress?.call(surahData.number),
-        child: Text(surahData.glyph, style: effectiveStyle),
-      );
-    }
-
-    return Text(surahData.glyph, style: effectiveStyle);
-  }
+  Widget _text(BuildContext context, Surah surah) => GlyphText(
+    surah.glyph,
+    label: MushafLabels.of(context).surah(surah),
+    onTap: onTap == null ? null : () => onTap!(surah.number),
+    onLongPress: onLongPress == null ? null : () => onLongPress!(surah.number),
+    style: MushafTextStyleMerger.mergeBasmalahStyle(
+      userStyle: textStyle,
+      modifier: styleModifier,
+      color: MushafInk.of(context),
+      baseSize: fontSize ?? textStyle?.fontSize ?? MushafBaseFontSizes.basmalah,
+    ),
+  );
 }

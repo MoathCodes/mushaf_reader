@@ -1,4 +1,5 @@
 #!/usr/bin/env dart
+
 // Rasterizes KFQC Hafs SVG pages to PNG goldens via ImageMagick `magick`.
 //
 // Usage (from package root):
@@ -74,7 +75,7 @@ Future<void> main(List<String> args) async {
       stderr.writeln(result.stderr);
       exit(result.exitCode);
     }
-    stdout.writeln('  $stem.png (${w}×$h)');
+    stdout.writeln('  $stem.png ($w×$h)');
   }
   stdout.writeln('Done.');
 }

@@ -28,5 +28,6 @@ typedef JuzTapCallback = void Function(int juzNumber);
 typedef MushafPageChangedCallback = void Function(MushafPageInfo info);
 
 /// Invoked when the visible spread changes in two-page mode.
-typedef MushafTwoPageChangedCallback =
-    void Function((MushafPageInfo, MushafPageInfo?) info);
+typedef MushafTwoPageChangedCallback = void Function(
+  (MushafPageInfo, MushafPageInfo?) info,
+);

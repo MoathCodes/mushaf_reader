@@ -8,7 +8,7 @@ import 'package:mushaf_reader/mushaf_reader.dart';
 import 'package:mushaf_reader/src/presentation/widgets/page_ayah_widget.dart';
 import 'package:path/path.dart' as p;
 
-import '../hive_test_support.dart';
+import 'kfqc_page_geometry.dart';
 import 'tolerant_golden_comparator.dart';
 
 /// Deterministic style for KFQC visual goldens (white page, no zoom boost).
@@ -20,27 +20,15 @@ const _goldenStyle = MushafStyle(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late Directory tempDir;
   late MushafReaderController controller;
   late GoldenFileComparator previousComparator;
 
-  final packageRoot = findPackageRoot();
+  final packageRoot = Directory.current;
   final refsDir = Directory(
     p.join(packageRoot.path, 'test', 'goldens', 'kfqc_refs'),
   );
 
   setUpAll(() async {
-    tempDir = Directory.systemTemp.createTempSync('mushaf_kfqc_goldens_');
-    const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          if (call.method == 'getApplicationDocumentsDirectory') {
-            return tempDir.path;
-          }
-          return null;
-        });
-
-    await MushafReaderLibrary.ensureInitialized();
     controller = MushafReaderController(initialPage: 1);
     await controller.ensureReady();
 
@@ -60,12 +48,6 @@ void main() {
   tearDownAll(() async {
     goldenFileComparator = previousComparator;
     controller.dispose();
-    const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, null);
-    if (tempDir.existsSync()) {
-      await tempDir.delete(recursive: true);
-    }
   });
 
   final fullRun = Platform.environment['MUSHAF_KFQC_FULL_GOLDENS'] == '1';
@@ -87,18 +69,10 @@ void main() {
         return;
       }
 
-      // Preload page data outside fake-async so Hive futures complete.
-      await tester.runAsync(() async {
-        await controller.getPage(page);
-      });
-
       // Flutter golden capture uses logical px at pixelRatio 1. Size the
       // viewport to the SVG raster so candidate and reference match.
       final raster = KfqcPageGeometry.rasterSizeForPage(page);
-      final viewSize = Size(
-        raster.width.toDouble(),
-        raster.height.toDouble(),
-      );
+      final viewSize = Size(raster.width.toDouble(), raster.height.toDouble());
       tester.view.physicalSize = viewSize;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);

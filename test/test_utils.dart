@@ -1,14 +1,7 @@
 import 'package:mushaf_reader/mushaf_reader.dart';
-import 'package:mushaf_reader/src/data/models/ayah_fragment.dart';
-import 'package:mushaf_reader/src/data/models/page_line.dart';
-import 'package:mushaf_reader/src/data/models/surah_block.dart';
-import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
 
 class MockQuranRepository implements IQuranRepository {
   static const int _kAyahCount = 6236;
-
-  @override
-  void dispose() {}
 
   @override
   Future<void> ensureReady() async {}
@@ -156,7 +149,6 @@ class MockQuranRepository implements IQuranRepository {
     // Page 2: Surah 2, Ayahs 1-5
 
     List<SurahBlock> blocks = [];
-    List<PageLine> lines = [];
     String glyphText = 'Page $page content';
 
     if (page == 1) {
@@ -190,7 +182,6 @@ class MockQuranRepository implements IQuranRepository {
       pageNumber: page,
       juzNumber: 1,
       glyphText: glyphText,
-      lines: lines,
       surahs: blocks,
     );
   }

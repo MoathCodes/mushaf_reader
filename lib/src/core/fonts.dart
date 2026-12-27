@@ -41,8 +41,8 @@ class MushafBaseFontSizes {
 /// achieved with standard Unicode text rendering. Each page font
 /// contains pre-positioned glyphs that replicate the original print layout.
 ///
-/// QCF4 font files are proprietary freeware from the King Fahd Complex —
-/// not covered by the package MIT license. See README for details.
+/// The font files are not covered by the package's MIT license. See
+/// `FONTS.md`.
 ///
 /// ## Usage
 ///
@@ -124,11 +124,8 @@ class MushafFonts {
   /// [fontSize] - The size to use. Get from [MushafScale.getPageNumberFontSize].
   ///
   /// Uses Hindu-Arabic numeral conversion via [IntHinduArabicExtension].
-  static TextStyle pageNumberStyle({required double fontSize}) => TextStyle(
-    package: packageName,
-    fontSize: fontSize,
-    color: const Color(0xFF000000),
-  );
+  static TextStyle pageNumberStyle({required double fontSize}) =>
+      TextStyle(fontSize: fontSize, color: const Color(0xFF000000));
 
   /// Creates a text style for page content (Ayah text).
   ///
@@ -171,7 +168,7 @@ class MushafFonts {
 /// // For Basmalah, Surah names, Juz markers (shared font)
 /// final basmalahStyle = MushafTextStyleMerger.mergeBasmalahStyle(
 ///   userStyle: TextStyle(color: Colors.green),
-///   baseSize: 21.0,
+///   baseSize: 18.0,
 ///   scaleFactor: 1.0,
 /// );
 /// ```
@@ -202,6 +199,7 @@ class MushafTextStyleMerger {
   /// [pageNumber] - The Mushaf page number (1-604) to determine the font.
   /// [baseSize] - Base font size before scaling (default: 28.0).
   /// [scaleFactor] - Scale multiplier to apply to the font size (default: 1.0).
+  /// [color] - The text colour when [userStyle] sets none (default: black).
   ///
   /// Returns a [TextStyle] with the correct page-specific QCF4 font and
   /// user customizations applied.
@@ -211,20 +209,18 @@ class MushafTextStyleMerger {
     required int pageNumber,
     double baseSize = MushafBaseFontSizes.ayah,
     double scaleFactor = 1.0,
+    Color color = const Color(0xFF000000),
   }) {
     final fontFamily = MushafFonts.forPage(pageNumber);
     final fontSize = (userStyle?.fontSize ?? baseSize) * scaleFactor;
 
-    TextStyle result;
-    if (userStyle == null) {
-      result = MushafFonts.pageStyle(fontFamily, fontSize: fontSize);
-    } else {
-      result = userStyle.copyWith(
-        fontFamily: fontFamily,
-        package: packageName,
-        fontSize: fontSize,
-      );
-    }
+    var result = MushafFonts.pageStyle(fontFamily, fontSize: fontSize)
+        ._under(userStyle, color)
+        .copyWith(
+          fontFamily: fontFamily,
+          package: packageName,
+          fontSize: fontSize,
+        );
 
     // Apply modifier; optional fontSize acts as a maximum cap on fitted size.
     if (modifier != null) {
@@ -251,6 +247,7 @@ class MushafTextStyleMerger {
   /// [modifier] - Optional function to modify the resolved style.
   /// [baseSize] - Base font size before scaling (default: 18.0).
   /// [scaleFactor] - Scale multiplier to apply to the font size (default: 1.0).
+  /// [color] - The text colour when [userStyle] sets none (default: black).
   ///
   /// Returns a [TextStyle] with the QCF4_BSML font and user customizations.
   static TextStyle mergeBasmalahStyle({
@@ -258,19 +255,17 @@ class MushafTextStyleMerger {
     StyleModifier? modifier,
     double baseSize = MushafBaseFontSizes.basmalah,
     double scaleFactor = 1.0,
+    Color color = const Color(0xFF000000),
   }) {
     final fontSize = (userStyle?.fontSize ?? baseSize) * scaleFactor;
 
-    TextStyle result;
-    if (userStyle == null) {
-      result = MushafFonts.basmalahStyle(fontSize: fontSize);
-    } else {
-      result = userStyle.copyWith(
-        fontFamily: MushafFonts.basmalahFamily,
-        package: packageName,
-        fontSize: fontSize,
-      );
-    }
+    var result = MushafFonts.basmalahStyle(fontSize: fontSize)
+        ._under(userStyle, color)
+        .copyWith(
+          fontFamily: MushafFonts.basmalahFamily,
+          package: packageName,
+          fontSize: fontSize,
+        );
 
     // Apply modifier if provided, then re-enforce font settings
     if (modifier != null) {
@@ -291,6 +286,7 @@ class MushafTextStyleMerger {
   /// [modifier] - Optional function to modify the resolved style.
   /// [baseSize] - Base font size before scaling (default: 20.0).
   /// [scaleFactor] - Scale multiplier to apply to the font size (default: 1.0).
+  /// [color] - The text colour when [userStyle] sets none (default: black).
   ///
   /// Returns a [TextStyle] with user customizations and proper scaling.
   static TextStyle mergePageNumberStyle({
@@ -298,21 +294,21 @@ class MushafTextStyleMerger {
     StyleModifier? modifier,
     double baseSize = MushafBaseFontSizes.pageNumber,
     double scaleFactor = 1.0,
+    Color color = const Color(0xFF000000),
   }) {
     final fontSize = (userStyle?.fontSize ?? baseSize) * scaleFactor;
 
-    TextStyle result;
-    if (userStyle == null) {
-      result = MushafFonts.pageNumberStyle(fontSize: fontSize);
-    } else {
-      result = userStyle.copyWith(package: packageName, fontSize: fontSize);
-    }
-
-    // Apply modifier if provided, then re-enforce package
-    if (modifier != null) {
-      result = modifier(result).copyWith(package: packageName);
-    }
-
-    return result;
+    final result = MushafFonts.pageNumberStyle(fontSize: fontSize)
+        ._under(userStyle, color)
+        .copyWith(fontSize: fontSize);
+    return modifier?.call(result) ?? result;
   }
+}
+
+extension on TextStyle {
+  /// These defaults with [user] on top, and [color] where [user] has none.
+  TextStyle _under(TextStyle? user, Color color) => user?.foreground != null
+      // A foreground and a colour cannot go together.
+      ? TextStyle(height: height).merge(user)
+      : copyWith(color: color).merge(user);
 }

@@ -1,108 +1,201 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mushaf_reader/mushaf_reader.dart';
+
 import '../test_utils.dart';
+
+/// Fails until [works] is set.
+class BrokenRepository extends MockQuranRepository {
+  bool works = false;
+
+  @override
+  Future<void> ensureReady() async {
+    if (!works) throw PlatformException(code: 'broken');
+  }
+
+  @override
+  String? getBasmalahSync() => null;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('MushafReaderController Tests', () {
-    late MushafReaderController controller;
-    late MockQuranRepository mockRepo;
+  MushafReaderController create({
+    int initialPage = 1,
+    int pagesPerViewport = 1,
+    IQuranRepository? repository,
+  }) {
+    final controller = MushafReaderController(
+      initialPage: initialPage,
+      pagesPerViewport: pagesPerViewport,
+      repository: repository,
+    );
+    addTearDown(controller.dispose);
+    return controller;
+  }
 
-    setUp(() {
-      mockRepo = MockQuranRepository();
-      controller = MushafReaderController.withRepository(
-        repository: mockRepo,
-        initialPage: 1,
-      );
+  setUpAll(MushafReaderLibrary.ensureInitialized);
+
+  group('loading', () {
+    test('is over at once when the data is there', () {
+      final controller = create(initialPage: 50);
+      expect(controller.isInitialized, isTrue);
+      expect(controller.currentPageInfo!.pageNumber, 50);
+      expect(controller.getSurahSync(2)!.nameEnglish, isNotNull);
+      expect(controller.getJuzSync(30), isNotNull);
+      expect(controller.getSurahSync(115), isNull);
+      expect(controller.getJuzSync(31), isNull);
     });
 
-    test('Initial state is correct', () async {
-      expect(controller.currentPage, 1);
-      expect(controller.isInitialized, false);
-      expect(controller.selectedAyahId, null);
-
+    test('waits for a repository that is not ready', () async {
+      final controller = create(repository: MockQuranRepository());
+      expect(controller.isInitialized, isFalse);
       await controller.ensureReady();
-      expect(controller.isInitialized, true);
-      expect(controller.currentPageInfo, isNotNull);
-      expect(controller.currentPageInfo?.pageNumber, 1);
+      expect(controller.isInitialized, isTrue);
+      expect(controller.currentPageInfo!.pageNumber, 1);
     });
 
-    test('Navigation works', () {
-      controller.nextPage();
-      expect(controller.currentPage, 2);
+    test('reports a failure, and the next call tries again', () async {
+      final repository = BrokenRepository();
+      final controller = create(repository: repository);
+      await expectLater(controller.ensureReady(), throwsA(anything));
+      expect(controller.isInitialized, isFalse);
+      repository.works = true;
+      await controller.ensureReady();
+      expect(controller.isInitialized, isTrue);
+    });
+  });
 
+  group('page', () {
+    test('turns one page, and stops at both ends', () {
+      final controller = create();
       controller.previousPage();
       expect(controller.currentPage, 1);
-
-      controller.jumpToPage(10);
-      expect(controller.currentPage, 10);
+      controller.nextPage();
+      expect(controller.currentPage, 2);
+      controller.jumpToPage(604);
+      controller.nextPage();
+      expect(controller.currentPage, 604);
+      controller
+        ..jumpToPage(0)
+        ..jumpToPage(605);
+      expect(controller.currentPage, 604);
     });
 
-    test('Selection works', () {
-      controller.selectAyah(1);
-      expect(controller.selectedAyahId, 1);
-
-      controller.clearSelection();
-      expect(controller.selectedAyahId, null);
+    test('turns two pages in a spread', () {
+      final controller = create(initialPage: 4, pagesPerViewport: 2);
+      expect(controller.currentPages, (3, 4));
+      controller.nextPage();
+      expect(controller.currentPages, (5, 6));
+      controller.jumpToPage(604);
+      expect(controller.currentPages, (603, 604));
     });
 
-    test('Two page view mode', () {
-      final twoPageController = MushafReaderController.withRepository(
-        repository: mockRepo,
-        initialPage: 1,
-        pagesPerViewport: 2,
+    test('details describe the pages on screen', () {
+      final controller = create(initialPage: 4, pagesPerViewport: 2);
+      final (first, second) = controller.currentPagesInfo;
+      expect(controller.currentPageInfo, first);
+      expect((first!.pageNumber, second!.pageNumber), (3, 4));
+      controller.pagesPerViewport = 1;
+      expect(controller.currentPages, (3, null));
+      expect(controller.currentPagesInfo.$2, isNull);
+    });
+
+    test('goes to a verse, surah, juz and hizb', () async {
+      final controller = create();
+      await controller.jumpToAyah(262, select: true);
+      expect((controller.currentPage, controller.selectedAyahId), (42, 262));
+      await controller.jumpToSurah(18);
+      expect(controller.currentPage, 293);
+      await controller.jumpToJuz(30);
+      expect(controller.currentPage, 582);
+      await controller.jumpToHizb(1);
+      expect(controller.currentPage, 1);
+    });
+
+    test('tells page listeners about pages only', () {
+      final controller = create();
+      var pages = 0;
+      var selections = 0;
+      var all = 0;
+      controller.page.addListener(() => pages++);
+      controller.selection.addListener(() => selections++);
+      controller.addListener(() => all++);
+      controller.jumpToPage(9);
+      controller.selectAyah(5);
+      controller.selectAyah(5);
+      expect((pages, selections, all), (1, 1, 2));
+    });
+  });
+
+  group('verse by verse', () {
+    test('starts on the page, then follows the text', () async {
+      final controller = create(initialPage: 2);
+      expect((await controller.selectNextAyah())!.position.toString(), '2:1');
+      expect((await controller.selectNextAyah())!.position.toString(), '2:2');
+      expect(
+        (await controller.selectPreviousAyah())!.position.toString(),
+        '2:1',
       );
-
-      expect(twoPageController.currentPage, 1);
-      expect(twoPageController.currentPages, (1, 2));
-
-      twoPageController.nextPage();
-      // Should jump to 3 (1,2 -> 3,4)
-      expect(twoPageController.currentPage, 3);
-      expect(twoPageController.currentPages, (3, 4));
+      expect(
+        (await controller.selectPreviousAyah())!.position.toString(),
+        '1:7',
+      );
+      expect(controller.currentPage, 1);
     });
 
-    test('jumpToSurah navigates correctly', () async {
-      await controller.jumpToSurah(5);
-      // Mock repo returns surahNumber as start page
-      expect(controller.currentPage, 5);
+    test('stops at both ends of the Quran', () async {
+      final controller = create()..selectAyah(1);
+      expect(await controller.selectPreviousAyah(), isNull);
+      controller.selectAyah(6236);
+      expect(await controller.selectNextAyah(), isNull);
+      expect(controller.selectedAyahId, 6236);
     });
 
-    test('jumpToJuz navigates correctly', () async {
-      await controller.jumpToJuz(2);
-      // Mock repo: (2-1)*20 + 2 = 22
-      expect(controller.currentPage, 22);
+    test('gives way to a newer choice', () async {
+      final controller = create()..selectAyah(10);
+      final step = controller.selectNextAyah();
+      controller.selectAyah(500);
+      expect(await step, isNull);
+      expect(controller.selectedAyahId, 500);
     });
 
-    test('jumpToHizb navigates correctly', () async {
-      await controller.jumpToHizb(5);
-      // Mock repo: (5-1)*10 + 1 = 41
-      expect(controller.currentPage, 41);
+    test('refuses a verse that does not exist', () {
+      expect(() => create().selectAyah(6237), throwsRangeError);
     });
+  });
 
-    test('juzAyahBounds returns mock bounds', () {
-      final bounds = controller.juzAyahBounds(2);
-      expect(bounds, isNotNull);
-      expect(bounds!.startAyahId, 201);
-      expect(bounds.endAyahId, 400);
-    });
+  test('looks up the division of a verse', () async {
+    final controller = create();
+    for (final id in [1, 148, 149, 1200, 6236]) {
+      final ayah = await controller.getAyah(id);
+      expect(controller.juzNumberForAyah(id), ayah.juz);
+      expect(controller.hizbNumberForAyah(id), ayah.hizb);
+    }
+    expect((await controller.getPageInfo(604)).hizbNumber, 60);
+  });
 
-    test('hizbAyahBounds returns mock bounds', () {
-      final bounds = controller.hizbAyahBounds(3);
-      expect(bounds, isNotNull);
-      expect(bounds!.startAyahId, 201);
-      expect(bounds.endAyahId, 300);
-    });
+  test('getAyahOrNull accepts numbers from elsewhere', () async {
+    final controller = create();
+    expect(
+      (await controller.getAyahOrNull(
+        const AyahReference(surah: 2, ayah: 255),
+      ))!.ayahId,
+      262,
+    );
+    expect(
+      await controller.getAyahOrNull(const AyahReference(surah: 1, ayah: 8)),
+      isNull,
+    );
+  });
 
-    test('getSurahSync returns null when surah is missing', () async {
-      await controller.ensureReady();
-      expect(controller.getSurahSync(999), isNull);
-    });
-
-    test('getJuzSync returns null when juz is missing', () async {
-      await controller.ensureReady();
-      expect(controller.getJuzSync(999), isNull);
-    });
+  test('answers that arrive after dispose are dropped', () async {
+    final controller = MushafReaderController(
+      repository: MockQuranRepository(),
+    );
+    final jump = controller.jumpToAyah(1, select: true);
+    controller.dispose();
+    await jump;
+    await controller.ensureReady();
   });
 }

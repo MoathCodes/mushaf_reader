@@ -25,41 +25,33 @@ void main() {
     ) async {
       await tester.pumpWidget(
         wrap(
-          SurahHeaderWidget(
-            surahData: testSurah,
-            isDark: false,
-            width: 200,
-          ),
+          SurahHeaderWidget(surahData: testSurah, isDark: false, width: 200),
         ),
       );
       await tester.pump();
 
       expect(
         find.byKey(
-          ValueKey('surah-header-${MushafConstants.surahHeaderLightAsset}'),
+          const ValueKey(
+            'surah-header-${MushafConstants.surahHeaderLightAsset}',
+          ),
         ),
         findsOneWidget,
       );
       expect(find.byType(SvgPicture), findsOneWidget);
     });
 
-    testWidgets('uses dark package asset when isDark is true', (
-      tester,
-    ) async {
+    testWidgets('uses dark package asset when isDark is true', (tester) async {
       await tester.pumpWidget(
-        wrap(
-          SurahHeaderWidget(
-            surahData: testSurah,
-            isDark: true,
-            width: 200,
-          ),
-        ),
+        wrap(SurahHeaderWidget(surahData: testSurah, isDark: true, width: 200)),
       );
       await tester.pump();
 
       expect(
         find.byKey(
-          ValueKey('surah-header-${MushafConstants.surahHeaderDarkAsset}'),
+          const ValueKey(
+            'surah-header-${MushafConstants.surahHeaderDarkAsset}',
+          ),
         ),
         findsOneWidget,
       );
@@ -70,10 +62,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         wrap(
-          SurahHeaderWidget(
-            surahData: testSurah,
-            width: 200,
-          ),
+          SurahHeaderWidget(surahData: testSurah, width: 200),
           theme: ThemeData.dark(),
         ),
       );
@@ -81,7 +70,9 @@ void main() {
 
       expect(
         find.byKey(
-          ValueKey('surah-header-${MushafConstants.surahHeaderDarkAsset}'),
+          const ValueKey(
+            'surah-header-${MushafConstants.surahHeaderDarkAsset}',
+          ),
         ),
         findsOneWidget,
       );

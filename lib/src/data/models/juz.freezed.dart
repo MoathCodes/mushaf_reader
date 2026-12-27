@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'juz.dart';
@@ -9,6 +9,7 @@ part of 'juz.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -43,16 +44,21 @@ $JuzCopyWith<Juz> get copyWith => _$JuzCopyWithImpl<Juz>(this as Juz, _$identity
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Juz&&(identical(other.number, number) || other.number == number)&&(identical(other.glyph, glyph) || other.glyph == glyph)&&(identical(other.startPage, startPage) || other.startPage == startPage)&&(identical(other.startAyahId, startAyahId) || other.startAyahId == startAyahId)&&(identical(other.endAyahId, endAyahId) || other.endAyahId == endAyahId)&&(identical(other.startSurahNumber, startSurahNumber) || other.startSurahNumber == startSurahNumber)&&(identical(other.startAyahInSurah, startAyahInSurah) || other.startAyahInSurah == startAyahInSurah));
+  final _this = this as Juz;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Juz&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.glyph, _this.glyph) || other.glyph == _this.glyph)&&(identical(other.startPage, _this.startPage) || other.startPage == _this.startPage)&&(identical(other.startAyahId, _this.startAyahId) || other.startAyahId == _this.startAyahId)&&(identical(other.endAyahId, _this.endAyahId) || other.endAyahId == _this.endAyahId)&&(identical(other.startSurahNumber, _this.startSurahNumber) || other.startSurahNumber == _this.startSurahNumber)&&(identical(other.startAyahInSurah, _this.startAyahInSurah) || other.startAyahInSurah == _this.startAyahInSurah));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,number,glyph,startPage,startAyahId,endAyahId,startSurahNumber,startAyahInSurah);
+int get hashCode {
+  final _this = this as Juz;
+  return Object.hash(runtimeType,_this.number,_this.glyph,_this.startPage,_this.startAyahId,_this.endAyahId,_this.startSurahNumber,_this.startAyahInSurah);
+}
 
 @override
 String toString() {
-  return 'Juz(number: $number, glyph: $glyph, startPage: $startPage, startAyahId: $startAyahId, endAyahId: $endAyahId, startSurahNumber: $startSurahNumber, startAyahInSurah: $startAyahInSurah)';
+  final _this = this as Juz;
+  return 'Juz(number: ${_this.number}, glyph: ${_this.glyph}, startPage: ${_this.startPage}, startAyahId: ${_this.startAyahId}, endAyahId: ${_this.endAyahId}, startSurahNumber: ${_this.startSurahNumber}, startAyahInSurah: ${_this.startAyahInSurah})';
 }
 
 
@@ -81,7 +87,7 @@ class _$JuzCopyWithImpl<$Res>
 /// Create a copy of Juz
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? number = null,Object? glyph = null,Object? startPage = freezed,Object? startAyahId = freezed,Object? endAyahId = freezed,Object? startSurahNumber = freezed,Object? startAyahInSurah = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(Juz(
 number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
 as int,glyph: null == glyph ? _self.glyph : glyph // ignore: cast_nullable_to_non_nullable
 as String,startPage: freezed == startPage ? _self.startPage : startPage // ignore: cast_nullable_to_non_nullable
@@ -269,16 +275,18 @@ _$JuzCopyWith<_Juz> get copyWith => __$JuzCopyWithImpl<_Juz>(this, _$identity);
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Juz&&(identical(other.number, number) || other.number == number)&&(identical(other.glyph, glyph) || other.glyph == glyph)&&(identical(other.startPage, startPage) || other.startPage == startPage)&&(identical(other.startAyahId, startAyahId) || other.startAyahId == startAyahId)&&(identical(other.endAyahId, endAyahId) || other.endAyahId == endAyahId)&&(identical(other.startSurahNumber, startSurahNumber) || other.startSurahNumber == startSurahNumber)&&(identical(other.startAyahInSurah, startAyahInSurah) || other.startAyahInSurah == startAyahInSurah));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Juz&&(identical(other.number, number) || other.number == number)&&(identical(other.glyph, glyph) || other.glyph == glyph)&&(identical(other.startPage, startPage) || other.startPage == startPage)&&(identical(other.startAyahId, startAyahId) || other.startAyahId == startAyahId)&&(identical(other.endAyahId, endAyahId) || other.endAyahId == endAyahId)&&(identical(other.startSurahNumber, startSurahNumber) || other.startSurahNumber == startSurahNumber)&&(identical(other.startAyahInSurah, startAyahInSurah) || other.startAyahInSurah == startAyahInSurah));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,number,glyph,startPage,startAyahId,endAyahId,startSurahNumber,startAyahInSurah);
+int get hashCode {
+    return Object.hash(runtimeType,number,glyph,startPage,startAyahId,endAyahId,startSurahNumber,startAyahInSurah);
+}
 
 @override
 String toString() {
-  return 'Juz(number: $number, glyph: $glyph, startPage: $startPage, startAyahId: $startAyahId, endAyahId: $endAyahId, startSurahNumber: $startSurahNumber, startAyahInSurah: $startAyahInSurah)';
+    return 'Juz(number: $number, glyph: $glyph, startPage: $startPage, startAyahId: $startAyahId, endAyahId: $endAyahId, startSurahNumber: $startSurahNumber, startAyahInSurah: $startAyahInSurah)';
 }
 
 

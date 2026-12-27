@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'mushaf_page_info.dart';
@@ -9,15 +9,16 @@ part of 'mushaf_page_info.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
-
 /// @nodoc
 mixin _$MushafPageInfo {
 
 /// The page number in the Mushaf (1-604).
  int get pageNumber;/// The Juz (part) number for this page (1-30).
- int get juzNumber;/// List of Surah numbers present on this page.
+ int get juzNumber;/// The Hizb of the first verse on this page (1-60), when known.
+ int? get hizbNumber;/// List of Surah numbers present on this page.
 ///
 /// A page may contain multiple Surahs (e.g., the end of one
 /// and the beginning of another). Ordered by appearance.
@@ -34,22 +35,25 @@ mixin _$MushafPageInfo {
 @pragma('vm:prefer-inline')
 $MushafPageInfoCopyWith<MushafPageInfo> get copyWith => _$MushafPageInfoCopyWithImpl<MushafPageInfo>(this as MushafPageInfo, _$identity);
 
-  /// Serializes this MushafPageInfo to a JSON map.
-  Map<String, dynamic> toJson();
 
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MushafPageInfo&&(identical(other.pageNumber, pageNumber) || other.pageNumber == pageNumber)&&(identical(other.juzNumber, juzNumber) || other.juzNumber == juzNumber)&&const DeepCollectionEquality().equals(other.surahNumbers, surahNumbers)&&const DeepCollectionEquality().equals(other.surahNames, surahNames)&&(identical(other.firstAyahId, firstAyahId) || other.firstAyahId == firstAyahId)&&(identical(other.lastAyahId, lastAyahId) || other.lastAyahId == lastAyahId)&&const DeepCollectionEquality().equals(other.ayahIds, ayahIds));
+  final _this = this as MushafPageInfo;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MushafPageInfo&&(identical(other.pageNumber, _this.pageNumber) || other.pageNumber == _this.pageNumber)&&(identical(other.juzNumber, _this.juzNumber) || other.juzNumber == _this.juzNumber)&&(identical(other.hizbNumber, _this.hizbNumber) || other.hizbNumber == _this.hizbNumber)&&const DeepCollectionEquality().equals(other.surahNumbers, _this.surahNumbers)&&const DeepCollectionEquality().equals(other.surahNames, _this.surahNames)&&(identical(other.firstAyahId, _this.firstAyahId) || other.firstAyahId == _this.firstAyahId)&&(identical(other.lastAyahId, _this.lastAyahId) || other.lastAyahId == _this.lastAyahId)&&const DeepCollectionEquality().equals(other.ayahIds, _this.ayahIds));
 }
 
-@JsonKey(includeFromJson: false, includeToJson: false)
+
 @override
-int get hashCode => Object.hash(runtimeType,pageNumber,juzNumber,const DeepCollectionEquality().hash(surahNumbers),const DeepCollectionEquality().hash(surahNames),firstAyahId,lastAyahId,const DeepCollectionEquality().hash(ayahIds));
+int get hashCode {
+  final _this = this as MushafPageInfo;
+  return Object.hash(runtimeType,_this.pageNumber,_this.juzNumber,_this.hizbNumber,const DeepCollectionEquality().hash(_this.surahNumbers),const DeepCollectionEquality().hash(_this.surahNames),_this.firstAyahId,_this.lastAyahId,const DeepCollectionEquality().hash(_this.ayahIds));
+}
 
 @override
 String toString() {
-  return 'MushafPageInfo(pageNumber: $pageNumber, juzNumber: $juzNumber, surahNumbers: $surahNumbers, surahNames: $surahNames, firstAyahId: $firstAyahId, lastAyahId: $lastAyahId, ayahIds: $ayahIds)';
+  final _this = this as MushafPageInfo;
+  return 'MushafPageInfo(pageNumber: ${_this.pageNumber}, juzNumber: ${_this.juzNumber}, hizbNumber: ${_this.hizbNumber}, surahNumbers: ${_this.surahNumbers}, surahNames: ${_this.surahNames}, firstAyahId: ${_this.firstAyahId}, lastAyahId: ${_this.lastAyahId}, ayahIds: ${_this.ayahIds})';
 }
 
 
@@ -60,7 +64,7 @@ abstract mixin class $MushafPageInfoCopyWith<$Res>  {
   factory $MushafPageInfoCopyWith(MushafPageInfo value, $Res Function(MushafPageInfo) _then) = _$MushafPageInfoCopyWithImpl;
 @useResult
 $Res call({
- int pageNumber, int juzNumber, List<int> surahNumbers, List<String> surahNames, int firstAyahId, int lastAyahId, List<int> ayahIds
+ int pageNumber, int juzNumber, int? hizbNumber, List<int> surahNumbers, List<String> surahNames, int firstAyahId, int lastAyahId, List<int> ayahIds
 });
 
 
@@ -77,11 +81,12 @@ class _$MushafPageInfoCopyWithImpl<$Res>
 
 /// Create a copy of MushafPageInfo
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? pageNumber = null,Object? juzNumber = null,Object? surahNumbers = null,Object? surahNames = null,Object? firstAyahId = null,Object? lastAyahId = null,Object? ayahIds = null,}) {
-  return _then(_self.copyWith(
+@pragma('vm:prefer-inline') @override $Res call({Object? pageNumber = null,Object? juzNumber = null,Object? hizbNumber = freezed,Object? surahNumbers = null,Object? surahNames = null,Object? firstAyahId = null,Object? lastAyahId = null,Object? ayahIds = null,}) {
+  return _then(MushafPageInfo(
 pageNumber: null == pageNumber ? _self.pageNumber : pageNumber // ignore: cast_nullable_to_non_nullable
 as int,juzNumber: null == juzNumber ? _self.juzNumber : juzNumber // ignore: cast_nullable_to_non_nullable
-as int,surahNumbers: null == surahNumbers ? _self.surahNumbers : surahNumbers // ignore: cast_nullable_to_non_nullable
+as int,hizbNumber: freezed == hizbNumber ? _self.hizbNumber : hizbNumber // ignore: cast_nullable_to_non_nullable
+as int?,surahNumbers: null == surahNumbers ? _self.surahNumbers : surahNumbers // ignore: cast_nullable_to_non_nullable
 as List<int>,surahNames: null == surahNames ? _self.surahNames : surahNames // ignore: cast_nullable_to_non_nullable
 as List<String>,firstAyahId: null == firstAyahId ? _self.firstAyahId : firstAyahId // ignore: cast_nullable_to_non_nullable
 as int,lastAyahId: null == lastAyahId ? _self.lastAyahId : lastAyahId // ignore: cast_nullable_to_non_nullable
@@ -171,10 +176,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int pageNumber,  int juzNumber,  List<int> surahNumbers,  List<String> surahNames,  int firstAyahId,  int lastAyahId,  List<int> ayahIds)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int pageNumber,  int juzNumber,  int? hizbNumber,  List<int> surahNumbers,  List<String> surahNames,  int firstAyahId,  int lastAyahId,  List<int> ayahIds)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MushafPageInfo() when $default != null:
-return $default(_that.pageNumber,_that.juzNumber,_that.surahNumbers,_that.surahNames,_that.firstAyahId,_that.lastAyahId,_that.ayahIds);case _:
+return $default(_that.pageNumber,_that.juzNumber,_that.hizbNumber,_that.surahNumbers,_that.surahNames,_that.firstAyahId,_that.lastAyahId,_that.ayahIds);case _:
   return orElse();
 
 }
@@ -192,10 +197,10 @@ return $default(_that.pageNumber,_that.juzNumber,_that.surahNumbers,_that.surahN
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int pageNumber,  int juzNumber,  List<int> surahNumbers,  List<String> surahNames,  int firstAyahId,  int lastAyahId,  List<int> ayahIds)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int pageNumber,  int juzNumber,  int? hizbNumber,  List<int> surahNumbers,  List<String> surahNames,  int firstAyahId,  int lastAyahId,  List<int> ayahIds)  $default,) {final _that = this;
 switch (_that) {
 case _MushafPageInfo():
-return $default(_that.pageNumber,_that.juzNumber,_that.surahNumbers,_that.surahNames,_that.firstAyahId,_that.lastAyahId,_that.ayahIds);case _:
+return $default(_that.pageNumber,_that.juzNumber,_that.hizbNumber,_that.surahNumbers,_that.surahNames,_that.firstAyahId,_that.lastAyahId,_that.ayahIds);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -212,10 +217,10 @@ return $default(_that.pageNumber,_that.juzNumber,_that.surahNumbers,_that.surahN
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int pageNumber,  int juzNumber,  List<int> surahNumbers,  List<String> surahNames,  int firstAyahId,  int lastAyahId,  List<int> ayahIds)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int pageNumber,  int juzNumber,  int? hizbNumber,  List<int> surahNumbers,  List<String> surahNames,  int firstAyahId,  int lastAyahId,  List<int> ayahIds)?  $default,) {final _that = this;
 switch (_that) {
 case _MushafPageInfo() when $default != null:
-return $default(_that.pageNumber,_that.juzNumber,_that.surahNumbers,_that.surahNames,_that.firstAyahId,_that.lastAyahId,_that.ayahIds);case _:
+return $default(_that.pageNumber,_that.juzNumber,_that.hizbNumber,_that.surahNumbers,_that.surahNames,_that.firstAyahId,_that.lastAyahId,_that.ayahIds);case _:
   return null;
 
 }
@@ -224,16 +229,18 @@ return $default(_that.pageNumber,_that.juzNumber,_that.surahNumbers,_that.surahN
 }
 
 /// @nodoc
-@JsonSerializable()
+
 
 class _MushafPageInfo extends MushafPageInfo {
-   _MushafPageInfo({required this.pageNumber, required this.juzNumber, required this.surahNumbers, required this.surahNames, required this.firstAyahId, required this.lastAyahId, required this.ayahIds}): super._();
-  factory _MushafPageInfo.fromJson(Map<String, dynamic> json) => _$MushafPageInfoFromJson(json);
+   _MushafPageInfo({required this.pageNumber, required this.juzNumber, this.hizbNumber, required this.surahNumbers, required this.surahNames, required this.firstAyahId, required this.lastAyahId, required this.ayahIds}): super._();
+  
 
 /// The page number in the Mushaf (1-604).
 @override final  int pageNumber;
 /// The Juz (part) number for this page (1-30).
 @override final  int juzNumber;
+/// The Hizb of the first verse on this page (1-60), when known.
+@override final  int? hizbNumber;
 /// List of Surah numbers present on this page.
 ///
 /// A page may contain multiple Surahs (e.g., the end of one
@@ -256,23 +263,22 @@ class _MushafPageInfo extends MushafPageInfo {
 @pragma('vm:prefer-inline')
 _$MushafPageInfoCopyWith<_MushafPageInfo> get copyWith => __$MushafPageInfoCopyWithImpl<_MushafPageInfo>(this, _$identity);
 
-@override
-Map<String, dynamic> toJson() {
-  return _$MushafPageInfoToJson(this, );
-}
+
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MushafPageInfo&&(identical(other.pageNumber, pageNumber) || other.pageNumber == pageNumber)&&(identical(other.juzNumber, juzNumber) || other.juzNumber == juzNumber)&&const DeepCollectionEquality().equals(other.surahNumbers, surahNumbers)&&const DeepCollectionEquality().equals(other.surahNames, surahNames)&&(identical(other.firstAyahId, firstAyahId) || other.firstAyahId == firstAyahId)&&(identical(other.lastAyahId, lastAyahId) || other.lastAyahId == lastAyahId)&&const DeepCollectionEquality().equals(other.ayahIds, ayahIds));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MushafPageInfo&&(identical(other.pageNumber, pageNumber) || other.pageNumber == pageNumber)&&(identical(other.juzNumber, juzNumber) || other.juzNumber == juzNumber)&&(identical(other.hizbNumber, hizbNumber) || other.hizbNumber == hizbNumber)&&const DeepCollectionEquality().equals(other.surahNumbers, surahNumbers)&&const DeepCollectionEquality().equals(other.surahNames, surahNames)&&(identical(other.firstAyahId, firstAyahId) || other.firstAyahId == firstAyahId)&&(identical(other.lastAyahId, lastAyahId) || other.lastAyahId == lastAyahId)&&const DeepCollectionEquality().equals(other.ayahIds, ayahIds));
 }
 
-@JsonKey(includeFromJson: false, includeToJson: false)
+
 @override
-int get hashCode => Object.hash(runtimeType,pageNumber,juzNumber,const DeepCollectionEquality().hash(surahNumbers),const DeepCollectionEquality().hash(surahNames),firstAyahId,lastAyahId,const DeepCollectionEquality().hash(ayahIds));
+int get hashCode {
+    return Object.hash(runtimeType,pageNumber,juzNumber,hizbNumber,const DeepCollectionEquality().hash(surahNumbers),const DeepCollectionEquality().hash(surahNames),firstAyahId,lastAyahId,const DeepCollectionEquality().hash(ayahIds));
+}
 
 @override
 String toString() {
-  return 'MushafPageInfo(pageNumber: $pageNumber, juzNumber: $juzNumber, surahNumbers: $surahNumbers, surahNames: $surahNames, firstAyahId: $firstAyahId, lastAyahId: $lastAyahId, ayahIds: $ayahIds)';
+    return 'MushafPageInfo(pageNumber: $pageNumber, juzNumber: $juzNumber, hizbNumber: $hizbNumber, surahNumbers: $surahNumbers, surahNames: $surahNames, firstAyahId: $firstAyahId, lastAyahId: $lastAyahId, ayahIds: $ayahIds)';
 }
 
 
@@ -283,7 +289,7 @@ abstract mixin class _$MushafPageInfoCopyWith<$Res> implements $MushafPageInfoCo
   factory _$MushafPageInfoCopyWith(_MushafPageInfo value, $Res Function(_MushafPageInfo) _then) = __$MushafPageInfoCopyWithImpl;
 @override @useResult
 $Res call({
- int pageNumber, int juzNumber, List<int> surahNumbers, List<String> surahNames, int firstAyahId, int lastAyahId, List<int> ayahIds
+ int pageNumber, int juzNumber, int? hizbNumber, List<int> surahNumbers, List<String> surahNames, int firstAyahId, int lastAyahId, List<int> ayahIds
 });
 
 
@@ -300,11 +306,12 @@ class __$MushafPageInfoCopyWithImpl<$Res>
 
 /// Create a copy of MushafPageInfo
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? pageNumber = null,Object? juzNumber = null,Object? surahNumbers = null,Object? surahNames = null,Object? firstAyahId = null,Object? lastAyahId = null,Object? ayahIds = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? pageNumber = null,Object? juzNumber = null,Object? hizbNumber = freezed,Object? surahNumbers = null,Object? surahNames = null,Object? firstAyahId = null,Object? lastAyahId = null,Object? ayahIds = null,}) {
   return _then(_MushafPageInfo(
 pageNumber: null == pageNumber ? _self.pageNumber : pageNumber // ignore: cast_nullable_to_non_nullable
 as int,juzNumber: null == juzNumber ? _self.juzNumber : juzNumber // ignore: cast_nullable_to_non_nullable
-as int,surahNumbers: null == surahNumbers ? _self.surahNumbers : surahNumbers // ignore: cast_nullable_to_non_nullable
+as int,hizbNumber: freezed == hizbNumber ? _self.hizbNumber : hizbNumber // ignore: cast_nullable_to_non_nullable
+as int?,surahNumbers: null == surahNumbers ? _self.surahNumbers : surahNumbers // ignore: cast_nullable_to_non_nullable
 as List<int>,surahNames: null == surahNames ? _self.surahNames : surahNames // ignore: cast_nullable_to_non_nullable
 as List<String>,firstAyahId: null == firstAyahId ? _self.firstAyahId : firstAyahId // ignore: cast_nullable_to_non_nullable
 as int,lastAyahId: null == lastAyahId ? _self.lastAyahId : lastAyahId // ignore: cast_nullable_to_non_nullable

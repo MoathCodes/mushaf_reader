@@ -79,6 +79,12 @@ abstract class Surah with _$Surah {
   /// Returns the display name, preferring Arabic if available, then English.
   String get displayName => nameArabic ?? nameEnglish ?? 'Surah $number';
 
+  /// The surah's name for a reader of Arabic, or of another language.
+  ///
+  /// Falls back to the other name, then to `Surah 1`, when one is missing.
+  String localizedName({required bool arabic}) =>
+      (arabic ? nameArabic : nameEnglish) ?? displayName;
+
   /// Returns the Arabic name without diacritics (Imlaei/simplified script).
   ///
   /// Removes tashkeel (harakat) like fatha, damma, kasra, sukun, shadda,

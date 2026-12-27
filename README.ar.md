@@ -1,316 +1,220 @@
-
-
-
-
 # mushaf_reader
 
-**لبنة Flutter بسيطة** لعرض مصحف المدينة المنورة بخطوط [QCF4](https://qurancomplex.gov.sa/). أنت تبني واجهة التطبيق، التنقّل، الإعدادات، والهيكل العام فوق هذه الحزمة.
+حزمة Flutter تعرض صفحات مصحف المدينة النبوية كما طُبعت، سطرًا بسطر. وأنت تبني
+التطبيق حولها: ألوانك، وعلاماتك المرجعية، وتلاواتك.
 
-## ما الذي توفّره الحزمة
+[English](https://github.com/MoathCodes/mushaf_reader/blob/main/README.md) ·
+[الانتقال إلى 0.4.0](https://github.com/MoathCodes/mushaf_reader/blob/main/MIGRATION.md) ·
+[الخطوط](https://github.com/MoathCodes/mushaf_reader/blob/main/FONTS.md)
 
-- تخطيط مصحف المدينة عبر 604 خط صفحة QCF4 وخط مشترك للعناوين والزخارف
-- بيانات القرآن مضمّنة (آيات، سور، أجزاء، تخطيط الصفحات) — بلا اتصال بالشبكة
-- ويدجتات قابلة للتركيب: قارئ كامل، صفحة واحدة، آية منفردة، عناصر زخرفية
-- `[MushafReaderController](https://pub.dev/documentation/mushaf_reader/latest/mushaf_reader/MushafReaderController-class.html)` اختياري للتنقّل بين الصفحات وتحديد الآيات وجلب البيانات
-- `[MushafStyle.modify()](https://pub.dev/documentation/mushaf_reader/latest/mushaf_reader/MushafStyle/MushafStyle.modify.html)` للألوان والأنماط والتحجيم — وليست نظام تصميم جاهزاً
+![صفحتان متقابلتان مع تمييز الآية ٢٥٥ من سورة البقرة](https://raw.githubusercontent.com/MoathCodes/mushaf_reader/main/doc/reader.png)
 
-## ما الذي لا توفّره الحزمة
+- الصفحات الـ604 كلها، على أي مقاس شاشة، صفحةً أو صفحتين معًا
+- النقر والضغط المطوّل على كل آية، مع تمييزها
+- الانتقال إلى صفحة أو آية أو سورة أو جزء أو حزب، والتنقّل من آية إلى آية
+- مربع بحث واحد يفهم `2:255` و`البقرة ٢٥٥` و`الجزء ٥` و`kahf` وأي كلمات
+- مقاطع من بضع آيات، لبطاقة أو درس
+- تعمل بلا إنترنت، ولا تكتب شيئًا على الجهاز
+- يقرؤها قارئ الشاشة آيةً آية، بالعربية أو الإنجليزية
 
-عمداً **لا** تتضمّن:
-
-- تطبيق قرآن كامل (شريط علوي، تبويبات، علامات مرجعية، إعداد أولي)
-- تلاوة صوتية، تفسير، ترجمات، أو واجهة بحث
-- ثيمات مفروضة بخلاف تنسيق المصحف الأساسي
-- إدارة حالة عامة — استخدم Riverpod أو Bloc أو ما يناسبك
-- مؤشرات تحميل افتراضية — مرّر `loadingWidget` الخاص بك إن رغبت
-
-إن أردت تجربة تطبيق متكامل، استخدم هذه الحزمة كطبقة عرض وابنِ الباقي بنفسك.
-
-## الميزات
-
-
-| المجال          | المتوفّر                                                                       |
-| --------------- | ------------------------------------------------------------------------------ |
-| عرض الصفحات     | `MushafPage`، `MushafPageRange`، `MushafReader` (`pagesPerViewport: 1` أو `2`) |
-| النقر والتمييز  | تحديد آية بأنماط قابلة للتخصيص                                                 |
-| عناصر الصفحة    | ترويسة السورة، البسملة، علامة الجزء، رقم الصفحة                                |
-| نماذج البيانات  | `Ayah`، `Surah`، `Juz`، `Hizb`، `QuranPage`، `MushafPageInfo`                  |
-| واجهة التنقّل   | `jumpToPage`، `jumpToSurah`، `jumpToJuz`، `jumpToHizb`، `jumpToAyah`، `searchAyahs` |
-| حدود الأقسام    | `juzAyahBounds`، `hizbAyahBounds` — نطاق معرّفات الآيات لكل جزء/حزب              |
-| ثوابت ومساعدات  | `MushafConstants`، `Ayah.globalIdFor()`، `Ayah.hizb`، `AyahIdResolver`           |
-| إعادة البناء    | `MushafSelectionListenable`، `MushafPageListenable` — استمع لجزء من المتحكّم فقط |
-| نماذج التلاوة   | `SurahTiming`، `AyahTiming` — إزاحات ms لكل آية (لتطبيقات الصوت الخاصة بك)      |
-| دورة حياة المستودع | `HiveQuranRepository.acquire()` / `dispose()` — للملكية؛ `instance` للوصول للقراءة فقط |
-| أنواع الاستدعاء | `AyahTapCallback`، `AyahIdTapCallback`، `SurahTapCallback`، …                  |
-| الخطوط والتحجيم | `MushafFonts`، `MushafScale`، `MushafTextStyleMerger`                          |
-
-
-## التثبيت
-
-من جذر مشروع Flutter:
+## البداية
 
 ```bash
 flutter pub add mushaf_reader
 ```
 
-يُضاف أحدث إصدار متوافق إلى `pubspec.yaml` تلقائياً. خطوط QCF4 وSVG وبيانات Hive مضمّنة — بلا إعداد أصول يدوي.
-
-## التهيئة
-
-استدعِ مرة واحدة قبل `runApp`:
-
 ```dart
 import 'package:flutter/material.dart';
 import 'package:mushaf_reader/mushaf_reader.dart';
 
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await MushafReaderLibrary.ensureInitialized();
-  runApp(const MyApp());
-}
-```
-
-اختياري: عزل بيانات Hive في مجلد فرعي:
-
-```dart
-await MushafReaderLibrary.ensureInitialized(subDirectory: 'my_app');
-```
-
-## استخدام بسيط
-
-قارئ قابل للسحب مع معالجة النقر على الآية:
-
-```dart
-class QuranScreen extends StatefulWidget {
-  const QuranScreen({super.key});
-
-  @override
-  State<QuranScreen> createState() => _QuranScreenState();
-}
-
-class _QuranScreenState extends State<QuranScreen> {
-  late final MushafReaderController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = MushafReaderController();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return MushafReader(
-      controller: _controller,
-      onAyahTap: (ayah) => debugPrint(ayah.reference),
-    );
-  }
-}
-```
-
-عرض صفحة واحدة داخل تخطيطك:
-
-```dart
-MushafPage(
-  page: 1,
-  onAyahIdTap: (ayahId) => debugPrint('ayah $ayahId'),
-)
-```
-
-## نطاق آيات
-
-اعرض مجموعة آيات على صفحة واحدة أو عبر صفحات — بلا تصفية يدوية للمقاطع أو قواعد بسملة. أضف إطار البطاقة أو التذييل أو التصدير في تطبيقك.
-
-```dart
-MushafPageRange.onPage(
-  page: 1,
-  startAyahId: 1,
-  endAyahId: 3,
-  showSurahHeader: true,
-  showBasmalah: true,
-)
-```
-
-## الاستدعاءات (Callbacks)
-
-ويدجتات القارئ و`MushafPage` تستخدم أشكال استدعاء مختلفة عن قصد:
-
-
-| الويدجت        | الاستدعاء     | ما يُستلم                                             |
-| -------------- | ------------- | ----------------------------------------------------- |
-| `MushafReader` | `onAyahTap`   | نموذج `Ayah` كامل                                     |
-| `MushafPage`   | `onAyahIdTap` | المعرّف العام للآية (`1`–`MushafConstants.ayahCount`) |
-
-
-حوّل المعرّف إلى نموذج عبر المتحكّم أو المستودع:
-
-```dart
-MushafPage(
-  page: 1,
-  onAyahIdTap: (ayahId) async {
-    final ayah = await controller.getAyah(ayahId);
-    debugPrint(ayah.reference);
-  },
-)
-```
-
-## عرض صفحتين
-
-```dart
-MushafReader(
-  pagesPerViewport: 2,
-  onAyahTap: (ayah) => debugPrint(ayah.reference),
-  onSpreadChanged: (info) => debugPrint(info.$1.pageNumber),
-)
-```
-
-## الثوابت ومعرّفات الآيات
-
-استخدم `[MushafConstants](https://pub.dev/documentation/mushaf_reader/latest/mushaf_reader/MushafConstants-class.html)` بدل الأرقام الثابتة:
-
-```dart
-PageView.builder(
-  itemCount: MushafConstants.pageCount,
-  itemBuilder: (_, index) => MushafPage(page: index + 1),
+void main() => runApp(
+  MaterialApp(
+    home: Scaffold(
+      body: SafeArea(
+        child: MushafReader(onAyahTap: (ayah) => debugPrint(ayah.reference)),
+      ),
+    ),
+  ),
 );
 ```
 
-حوّل سورة + آية إلى معرّف عام بلا قراءة من التخزين:
+لا تحتاج إلى أي إعداد. وإن أردت تجنّب الإطار الأول الفارغ فحمّل البيانات قبل
+`runApp`:
 
 ```dart
-final id = Ayah.globalIdFor(surah: 2, ayahInSurah: 255); // 262
+WidgetsFlutterBinding.ensureInitialized();
+await MushafReaderLibrary.ensureInitialized();
 ```
 
-عند توفّر بيانات السور من التخزين، يوفّر `[AyahIdResolver](https://pub.dev/documentation/mushaf_reader/latest/mushaf_reader/AyahIdResolver-class.html)` نفس التحويل بجداول بداية مخصّصة.
+[المثال](https://github.com/MoathCodes/mushaf_reader/tree/main/example) قارئ صغير
+فيه بحث وفهرس ووضع داكن وتنقّل بأسهم لوحة المفاتيح.
 
-## الويدجتات والمتحكّم الرئيسي
+## التنقّل
 
+أنشئ متحكّمًا واحدًا، ومرّره إلى القارئ، وأغلقه مع شاشتك.
 
-| الواجهة                                       | الدور                                                                                         |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `MushafReader`                                | قارئ قابل للسحب؛ `pagesPerViewport: 1` (افتراضي) أو `2` للعرض المزدوج                         |
-| `MushafPage`                                  | صفحة مصحف واحدة — للتخطيطات المخصّصة                                                          |
-| `MushafReaderController`                      | تنقّل (`jumpToJuz`، `jumpToHizb`، …)، تحديد، وجلب بيانات (`getAyah`، `getHizb`، `getPageInfo`، `searchAyahs`، …)؛ `juzAyahBounds` / `hizbAyahBounds`؛ يعرض `repository` للوصول المباشر إلى `IQuranRepository` |
-| `AyahWidget`                                  | آية منفردة بالمعرّف العام أو سورة:آية                                                         |
-| `BasmalahWidget`، `SurahHeaderWidget`، وغيرها | قطع منخفضة المستوى لواجهات مخصّصة                                                             |
+```dart
+final controller = MushafReaderController(initialPage: 50);
 
-### استماع جزئي (narrow listenables)
+MushafReader(controller: controller);
 
-`MushafReaderController` ما زال يطبّق `Listenable` لتوافق `addListener`، لكن يُفضّل `controller.selection` أو `controller.page` مع `ListenableBuilder` حتى يُعاد بناء الواجهة فقط عند تغيّر التحديد أو بيانات الصفحة:
+controller.nextPage(animate: true);
+controller.jumpToPage(293);
+await controller.jumpToSurah(18); // وكذلك jumpToJuz و jumpToHizb
+await controller.jumpToAyah(262, select: true); // ينتقل إلى الآية ويميّزها
+await controller.selectNextAyah(); // يقلب الصفحة عند الحاجة
+```
+
+لكل آية رقم من 1 إلى 6236، و`AyahReference` يحوّل بين الرقمين:
+
+```dart
+const AyahReference(surah: 2, ayah: 255).id; // 262
+AyahReference.fromId(262); // 2:255
+```
+
+اجعل النص المحيط بالقارئ يستمع إلى `controller.page`، فهو يتغيّر مع الصفحة فقط، لا
+مع كل تمييز:
 
 ```dart
 ListenableBuilder(
   listenable: controller.page,
-  builder: (context, _) => Text('Page ${controller.currentPage}'),
+  builder: (context, _) => Text('صفحة ${controller.currentPage}'),
 );
 ```
 
-`MushafPage` يستمع داخلياً إلى `controller.selection` لتمييز الآيات.
+احفظ موضع القراءة من `onPageSettled`، فهو يُستدعى بعد أن تتوقف الصفحة عن الحركة:
 
-### نماذج توقيت التلاوة
+```dart
+MushafReader(controller: controller, onPageSettled: savePage);
+```
 
-`SurahTiming` و`AyahTiming` نماذج JSON لمساعدة تطبيقاتك عند جلب توقيت آيات ملف MP3 لكل سورة. **لا** يوجد مشغّل صوت مضمّن — استخدم `ayahAt(positionMs)` لتمييز الآية أثناء التشغيل.
+## البحث
 
-### عدّ مراجع المستودع
+```dart
+final results = await controller.search('البقرة ٢٥٥');
 
-`HiveQuranRepository` نسخة واحدة على مستوى العملية. استدعاء `HiveQuranRepository()` أو `instance` يعيد النسخة المشتركة **دون** زيادة العداد — مناسب للويدجت التي تقرأ بيانات مخزّنة مؤقتاً فقط.
+for (final result in results) {
+  switch (result.kind) {
+    case QuranSearchKind.ayah:
+      print(result.ayah!.readableText);
+    case QuranSearchKind.surah:
+      print(result.surah!.displayName);
+    case QuranSearchKind.juz || QuranSearchKind.hizb || QuranSearchKind.page:
+      print('${result.kind.name} ${result.number}');
+  }
+}
+```
 
-الملكية (مثل `MushafReaderController`) تستدعي `acquire()` مرة واحدة ثم `dispose()` عند الإغلاق. لا تستدعِ المصنع من داخل `build()`؛ مرّر `controller.repository` أو `IQuranRepository` مُحقوناً.
+يتجاهل البحث التشكيل واختلاف الرسم، ويقبل الأرقام العربية والفارسية واللاتينية.
+و`searchAyahs` يبحث في النص وحده، و`searchSurahs` و`searchJuzs` و`searchHizbs` ترشّح
+قائمة تعرضها أنت.
 
-`MushafReader` يبقي نافذة صفحات حية فقط (الصفحة الحالية ±1) داخل `PageView`. `MushafPage` المنفردة تستخدم `keepAlive: false` افتراضياً.
+## صفحتان معًا
 
-## خطافات التخصيص
+```dart
+LayoutBuilder(
+  builder: (context, size) => MushafReader(
+    controller: controller,
+    pagesPerViewport: size.maxWidth > size.maxHeight * 1.2 ? 2 : 1,
+  ),
+);
+```
 
-**التنسيق** — إعداد المعدّلات فقط عبر `[MushafStyle.modify()](https://pub.dev/documentation/mushaf_reader/latest/mushaf_reader/MushafStyle/MushafStyle.modify.html)`:
+تبقى الصفحة المعروضة نفسها عند تغيّر عدد الصفحات أو المقاس.
+
+## المظهر
+
+النص أسود على الفاتح وأبيض على الداكن. ويُعرف الوضع الداكن من كون النص المحيط
+بالقارئ فاتحًا، كما في `Scaffold` داكن. ويمكنك تغيير أي جزء:
 
 ```dart
 MushafReader(
   style: MushafStyle.modify(
-    ayah: (s) => s.copyWith(color: const Color(0xFF1B4332)),
-    activeAyah: (s) => s.copyWith(
-      backgroundColor: const Color(0xFF2D6A4F),
-      color: Colors.white,
-    ),
-    scale: MushafScale(readingBoost: 1.08, minScale: 0.6, maxScale: 1.5),
+    ayah: (style) => style.copyWith(color: Colors.brown.shade900),
+    activeAyah: (style) => style.copyWith(backgroundColor: Colors.amber),
+    juz: (style) => style.copyWith(color: Colors.green),
+    backgroundColor: const Color(0xFFFFFBF0),
   ),
-)
-```
-
-سلسلة تعديلات إضافية بـ `.modify(...)`:
-
-```dart
-final style = MushafStyle.modify(
-  ayah: (s) => s.copyWith(color: Colors.brown),
-).modify(
-  activeAyah: (s) => s.copyWith(backgroundColor: Colors.amber),
-  scale: MushafScale(readingBoost: 1.08),
 );
 ```
 
-استخدم مُنشئ `MushafStyle(...)` عند الحاجة إلى `TextStyle` صريحة. معاملات `*StyleModifier` القديمة ما زالت مدعومة.
+ولاستبدال زخرفة اسم السورة بصورة من عندك استخدم `surahHeaderImage`
+و`surahHeaderImageDark`، وتقبلان `.svg` و`.svg.vec` المجهّزة مسبقًا والصور العادية.
 
-**التحميل** — الافتراضي بلا مؤشر (`MushafLoading.none`):
+تتّسع الصفحة دائمًا لمساحتها، فتظهر كاملة بلا تمرير. و`MushafScale(readingBoost: 1.1)`
+تكبّرها حتى تملأ العرض، وعندها تُمرَّر إلى أعلى وأسفل. ويمكن للقارئ التكبير بمفتاح
+Ctrl أو ⌘ مع عجلة الفأرة أو `+` و`-` و`0`، أو بإصبعين على لوحة اللمس. ولإيقاف ذلك
+استخدم `enablePointerZoom: false`.
+
+## التحميل والأخطاء
+
+لا يعرض القارئ شيئًا أثناء التحميل، وإن فشل عرض رسالة قصيرة وزرًّا لإعادة المحاولة.
+ويمكنك استبدالهما:
 
 ```dart
 MushafReader(
-  loadingWidget: const CircularProgressIndicator(),
-  pageLoadingWidget: const CircularProgressIndicator(),
-)
+  loadingWidget: const Center(child: CircularProgressIndicator()),
+  errorBuilder: (context, error, retry) =>
+      TextButton(onPressed: retry, child: const Text('إعادة المحاولة')),
+);
 ```
 
-**قراءة فقط:**
+## قارئ الشاشة
+
+تُقرأ كل آية بنصّها العربي ورقمها، ويمكن النقر عليها والضغط عليها مطوّلًا. وتتبع
+أسماء الصفحات والسور والأجزاء لغة التطبيق، العربية أو الإنجليزية. ولإضافة لغة أخرى
+وسّع `MushafLabels`:
 
 ```dart
-MushafPage(page: 1, enableAyahHighlight: false)
+class TurkishLabels extends MushafLabels {
+  const TurkishLabels();
+
+  @override
+  String page(int number) => 'Sayfa $number';
+}
+
+MushafLabelsScope(labels: const TurkishLabels(), child: MushafReader());
 ```
 
-**الاتجاه** — `MushafReader` يستخدم `TextDirection.rtl` افتراضياً.
+## الأجزاء
 
-## تطبيق المثال
+| الويدجت | ما تعرضه |
+| ------- | -------- |
+| `MushafReader` | صفحات تُقلَّب بالسحب |
+| `MushafPage` | صفحة واحدة |
+| `MushafPageRange` | بضع آيات، من صفحة أو أكثر |
+| `AyahWidget` | آية واحدة |
+| `SurahHeaderWidget` و`SurahNameWidget` | زخرفة السورة، أو اسمها |
+| `BasmalahWidget` و`JuzWidget` و`PageNumberWidget` | البسملة، واسم الجزء، ورقم الصفحة |
 
-راجع `[example/](example/)` لكتالوج عروض (`MushafReader`، عرض صفحتين، `MushafPage`، `MushafPageRange`، ويدجات مستقلة). من جذر الحزمة:
-
-```bash
-cd example && flutter pub get && flutter run
+```dart
+MushafPageRange.contiguous(
+  startAyahId: const AyahReference(surah: 1, ayah: 6).id!,
+  endAyahId: const AyahReference(surah: 2, ayah: 4).id!,
+);
 ```
 
-## توثيق الواجهة البرمجية
+يعطيك `MushafReader` عند النقر كائن `Ayah` كاملًا. أما `MushafPage` فتعطيك رقم الآية،
+و`controller.getAyah(number)` يأتيك بالباقي.
 
-- [مرجع pub.dev](https://pub.dev/documentation/mushaf_reader/latest/)
-- محلياً: `dart doc .`
+## الحجم والمنصّات
 
-## الأصول المضمّنة
+| | |
+| - | - |
+| ما يُضاف إلى تطبيقك | نحو 60 ميغابايت، معظمها خطوط الصفحات الـ604 |
+| الذاكرة | نحو 0.2 ميغابايت لكل صفحة جديدة. وقراءة الصفحات كلها أخذت 106 ميغابايت على لينكس |
+| جُرّبت على | أندرويد (محاكي) ولينكس |
 
+ليس في الحزمة شيفرة خاصة بمنصّة، فيُتوقّع أن تعمل على iOS وmacOS وويندوز، لكن لم
+يجرّبها أحد بعد. أما الويب فلا يناسبها، لأن Flutter ينزّل هناك الخطوط الـ604 كلها قبل
+عرض أول صفحة.
 
-| الأصل               | الغرض                                           |
-| ------------------- | ----------------------------------------------- |
-| `assets/otf_fonts/` | 604 خط صفحة QCF4 وخط مشترك للعناوين             |
-| `assets/hive/`      | نص القرآن وبيانات السور والأجزاء والأحزاب وتخطيط الصفحات |
-| `assets/images/`    | SVG لترويسات السور والزخارف                     |
+## ما ليس فيها
 
-
-البيانات تُنسخ من Hive عند أول تشغيل. JSON تحت `assets/jsons/` للمطوّرين فقط ولا يُنشر على pub.dev.
-
-حجم الحزمة كبير (نحو 600 ملف خط). خطّط لحجم التطبيق وفقاً لذلك.
-
-## شكر وتقدير
-
-مصادر ممتازة ساهمت في تصميم هذه المكتبة وبنائها:
-
-- [Wahy](https://main.wahy.net/en/)
-- [quran_library](https://pub.dev/packages/quran_library)
-
-## الأصول من جهات خارجية
-
-- **خطوط QCF4** — برمجيات حرة ملكية (proprietary freeware) من [مجمع الملك فهد لطباعة المصحف الشريف](https://qurancomplex.gov.sa/). مجانية للاستخدام في التطبيقات؛ **ليست** ضمن رخصة MIT. إعادة التوزيع والتعديل تخضع لشروط المجمع.
+التلاوة والتفسير والترجمات والعلامات المرجعية والإعدادات. وتجد في الحزمة `Ayah`
+و`Surah` و`Juz` و`Hizb` وأرقام الآيات لتربط بها ما تبنيه.
 
 ## الترخيص
 
-- **كود الحزمة** — [رخصة MIT](LICENSE)
-- **ملفات خطوط QCF4** — برمجيات حرة ملكية؛ راجع [الأصول من جهات خارجية](#الأصول-من-جهات-خارجية) والإشعار في نهاية [LICENSE](LICENSE)
-
+الشيفرة مرخّصة برخصة [MIT](LICENSE). أما الخطوط **فلا** تشملها هذه الرخصة، فتصاميمها
+لمجمع الملك فهد لطباعة المصحف الشريف. اقرأ [FONTS.md](FONTS.md) قبل نشر تطبيق يستخدمها.

@@ -1,134 +1,201 @@
-import 'package:example/app_settings.dart';
-import 'package:example/demo_catalog.dart';
-import 'package:example/demo_scaffold.dart';
-import 'package:example/i18n/strings.g.dart';
+import 'package:example/contents.dart';
+import 'package:example/pieces.dart';
+import 'package:example/search.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:mushaf_reader/mushaf_reader.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Use an app-specific subdirectory (same pattern as tawaq's `subDirectory: 'tawaq'`)
-  // so hive boxes are not shared with other apps or stale files under ~/Documents/.
-  await MushafReaderLibrary.ensureInitialized(
-    subDirectory: 'mushaf_reader_example',
+  // Optional: with the data loaded, the first frame already shows a page.
+  await MushafReaderLibrary.ensureInitialized();
+  runApp(const ExampleApp());
+}
+
+class ExampleApp extends StatefulWidget {
+  const ExampleApp({super.key});
+
+  @override
+  State<ExampleApp> createState() => _ExampleAppState();
+}
+
+class _ExampleAppState extends State<ExampleApp> {
+  bool _dark = false;
+  bool _arabic = false;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'mushaf_reader',
+    debugShowCheckedModeBanner: false,
+    // The reader speaks Arabic to a screen reader when the app is Arabic.
+    locale: Locale(_arabic ? 'ar' : 'en'),
+    supportedLocales: const [Locale('en'), Locale('ar')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    theme: ThemeData(
+      colorSchemeSeed: const Color(0xFF2D6A4F),
+      brightness: _dark ? Brightness.dark : Brightness.light,
+    ),
+    home: ReaderScreen(
+      onToggleTheme: () => setState(() => _dark = !_dark),
+      onToggleLanguage: () => setState(() => _arabic = !_arabic),
+    ),
   );
-  LocaleSettings.useDeviceLocale();
-  runApp(TranslationProvider(child: const MushafExampleApp()));
 }
 
-class MushafExampleApp extends StatefulWidget {
-  const MushafExampleApp({super.key});
+class ReaderScreen extends StatefulWidget {
+  const ReaderScreen({
+    required this.onToggleTheme,
+    required this.onToggleLanguage,
+    super.key,
+  });
+
+  final VoidCallback onToggleTheme;
+  final VoidCallback onToggleLanguage;
 
   @override
-  State<MushafExampleApp> createState() => _MushafExampleAppState();
+  State<ReaderScreen> createState() => _ReaderScreenState();
 }
 
-class _MushafExampleAppState extends State<MushafExampleApp> {
-  ThemeMode _themeMode = ThemeMode.light;
+class _ReaderScreenState extends State<ReaderScreen> {
+  final _controller = MushafReaderController();
 
-  void _toggleThemeMode() {
-    setState(() {
-      _themeMode = _themeMode == ThemeMode.light
-          ? ThemeMode.dark
-          : ThemeMode.light;
-    });
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
-  static ThemeData _buildTheme(Brightness brightness) {
-    return ThemeData(
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFF1B4332),
-        brightness: brightness,
-      ),
-      useMaterial3: true,
+  Future<void> _search() async {
+    final result = await showSearch(
+      context: context,
+      delegate: QuranSearchDelegate(_controller),
     );
+    if (result == null) return;
+    switch (result.kind) {
+      case QuranSearchKind.ayah:
+        await _controller.jumpToAyah(result.ayah!.ayahId, select: true);
+      case QuranSearchKind.surah:
+        await _controller.jumpToSurah(result.number);
+      case QuranSearchKind.juz:
+        await _controller.jumpToJuz(result.number);
+      case QuranSearchKind.hizb:
+        await _controller.jumpToHizb(result.number);
+      case QuranSearchKind.page:
+        _controller.jumpToPage(result.number);
+    }
   }
+
+  void _showAyah(Ayah ayah) => showModalBottomSheet<void>(
+    context: context,
+    builder: (context) => Padding(
+      padding: const EdgeInsets.all(24),
+      child: Text(
+        '${ayah.readableText}\n${ayah.position}',
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.titleLarge,
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
-    return ExampleAppSettings(
-      themeMode: _themeMode,
-      toggleThemeMode: _toggleThemeMode,
-      child: MaterialApp(
-        title: 'Mushaf Reader Example',
-        debugShowCheckedModeBanner: false,
-        themeMode: _themeMode,
-        theme: _buildTheme(Brightness.light),
-        darkTheme: _buildTheme(Brightness.dark),
-        locale: TranslationProvider.of(context).flutterLocale,
-        supportedLocales: AppLocaleUtils.supportedLocales,
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        builder: (context, child) {
-          final isRtl = LocaleSettings.currentLocale == AppLocale.ar;
-          return Directionality(
-            textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
-            child: child!,
-          );
-        },
-        home: const DemoCatalogScreen(),
-      ),
-    );
-  }
-}
-
-/// Home screen listing all widget demos grouped by category.
-class DemoCatalogScreen extends StatelessWidget {
-  const DemoCatalogScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final sections = buildMushafDemoSections();
-
-    return DemoScaffold(
-      title: t.appTitle,
-      body: ListView(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Material(
-              color: Theme.of(context).colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(8),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(
-                  t.gettingStarted,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onPrimaryContainer,
-                  ),
-                ),
+    final colors = Theme.of(context).colorScheme;
+    return CallbackShortcuts(
+      // A Mushaf turns from right to left.
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+            _controller.nextPage(animate: true),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+            _controller.previousPage(animate: true),
+        const SingleActivator(LogicalKeyboardKey.arrowDown):
+            _controller.selectNextAyah,
+        const SingleActivator(LogicalKeyboardKey.arrowUp):
+            _controller.selectPreviousAyah,
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
+          drawer: ContentsDrawer(controller: _controller),
+          appBar: AppBar(
+            title: ListenableBuilder(
+              listenable: _controller.page,
+              builder: (context, _) => Text(
+                _controller.currentPageInfo?.surahNames.join(' · ') ?? '',
               ),
+            ),
+            actions: [
+              IconButton(
+                tooltip: 'Search',
+                icon: const Icon(Icons.search),
+                onPressed: _search,
+              ),
+              PopupMenuButton<VoidCallback>(
+                onSelected: (action) => action(),
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: widget.onToggleTheme,
+                    child: const Text('Light or dark'),
+                  ),
+                  PopupMenuItem(
+                    value: widget.onToggleLanguage,
+                    child: const Text('English / العربية'),
+                  ),
+                  PopupMenuItem(
+                    value: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (context) => const PiecesScreen(),
+                      ),
+                    ),
+                    child: const Text('Single widgets'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          body: LayoutBuilder(
+            builder: (context, constraints) => MushafReader(
+              controller: _controller,
+              // Facing pages where both fit, such as a tablet on its side.
+              pagesPerViewport:
+                  constraints.maxWidth > constraints.maxHeight * 1.2 ? 2 : 1,
+              style: MushafStyle.modify(
+                ayah: (style) => style.copyWith(color: colors.onSurface),
+                activeAyah: (style) => style.copyWith(
+                  color: colors.onPrimaryContainer,
+                  backgroundColor: colors.primaryContainer,
+                ),
+                basmalah: (style) => style.copyWith(color: colors.onSurface),
+                surahName: (style) => style.copyWith(color: colors.primary),
+                juz: (style) => style.copyWith(color: colors.primary),
+                pageNumber: (style) => style.copyWith(color: colors.primary),
+              ),
+              onAyahTap: (ayah) => _controller.selectAyah(
+                ayah.ayahId == _controller.selectedAyahId ? null : ayah.ayahId,
+              ),
+              onAyahLongPress: _showAyah,
             ),
           ),
-          for (final section in sections) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-              child: Text(
-                section.title,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
+          bottomNavigationBar: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IconButton(
+                  tooltip: 'Previous page',
+                  icon: const Icon(Icons.arrow_back),
+                  onPressed: () => _controller.previousPage(animate: true),
                 ),
-              ),
+                IconButton(
+                  tooltip: 'Next page',
+                  icon: const Icon(Icons.arrow_forward),
+                  onPressed: () => _controller.nextPage(animate: true),
+                ),
+              ],
             ),
-            for (final demo in section.demos)
-              ListTile(
-                leading: Icon(demo.icon),
-                title: Text(demo.title),
-                subtitle: Text(demo.subtitle),
-                trailing: Icon(
-                  Directionality.of(context) == TextDirection.rtl
-                      ? Icons.chevron_left
-                      : Icons.chevron_right,
-                ),
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(builder: demo.builder),
-                  );
-                },
-              ),
-          ],
-          const SizedBox(height: 24),
-        ],
+          ),
+        ),
       ),
     );
   }
