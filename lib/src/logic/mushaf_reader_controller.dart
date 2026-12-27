@@ -114,6 +114,9 @@ class MushafReaderController implements Listenable {
   /// Where a running page animation will stop.
   int? _animationTarget;
 
+  /// Counts slides, so one that was cut short knows whether another began.
+  int _slides = 0;
+
   /// Waits until surahs, juzs, hizbs and the first page are loaded.
   ///
   /// Throws what the repository threw. The next call tries again.
@@ -287,12 +290,17 @@ class MushafReaderController implements Listenable {
     _show(target);
     if (!pageController.hasClients) return;
     _animationTarget = target;
+    final slide = ++_slides;
     await pageController.animateToPage(
       _viewIndex(target),
       duration: duration,
       curve: curve,
     );
-    if (_animationTarget == target) _animationTarget = null;
+    if (_disposed || slide != _slides || _animationTarget == null) return;
+    _animationTarget = null;
+    // A touch stops the slide early, and the view stays near another page.
+    if (!pageController.hasClients) return;
+    if (pageController.page?.round() case final index?) onPageChanged(index);
   }
 
   /// Goes one page forward, or one spread when two pages are shown.

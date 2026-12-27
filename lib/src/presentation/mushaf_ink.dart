@@ -20,11 +20,14 @@ class MushafInk extends InheritedWidget {
       context.dependOnInheritedWidgetOfExactType<MushafInk>()?.color ??
       on(appPaper(context));
 
-  /// How light the paper is: [background], or the app's when that is missing or
-  /// mostly see-through.
-  static Brightness paper(BuildContext context, Color? background) =>
-      background == null || background.a < 0.5
-      ? appPaper(context)
+  /// How light the paper is: [background], or what is [under] it when that is
+  /// missing or mostly see-through. The app is under everything.
+  static Brightness paper(
+    BuildContext context,
+    Color? background, {
+    Brightness? under,
+  }) => background == null || background.a < 0.5
+      ? under ?? appPaper(context)
       : _isLight(background)
       ? Brightness.light
       : Brightness.dark;

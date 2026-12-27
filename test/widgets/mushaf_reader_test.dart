@@ -326,6 +326,52 @@ void main() {
     expect(visiblePages(tester), [1]);
   });
 
+  group('a touch that stops a slide', () {
+    for (final (from, to) in [(50, 51), (50, 60), (60, 50)]) {
+      testWidgets('from $from to $to leaves the right page number', (
+        tester,
+      ) async {
+        final controller = create(initialPage: from);
+        final (:widget, :log) = logging(controller: controller);
+        await tester.pumpWidget(app(widget));
+        unawaited(controller.animateToPage(to));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 90));
+        final finger = await tester.startGesture(
+          tester.getCenter(find.byType(PageView)),
+        );
+        await tester.pump();
+        expect(log.where((entry) => entry.startsWith('settled')), isEmpty);
+        await finger.up();
+        await tester.pumpAndSettle();
+        expect(visiblePages(tester), [controller.currentPage]);
+        expect(controller.currentPage, isNot(to));
+        final settled = log.where((entry) => entry.startsWith('settled'));
+        expect(settled, [
+          if (controller.currentPage != from)
+            'settled ${controller.currentPage}',
+        ]);
+        await controller.nextPage();
+        await tester.pumpAndSettle();
+        expect(visiblePages(tester), [controller.currentPage]);
+      });
+    }
+
+    testWidgets('unless a second slide to the same page took over', (
+      tester,
+    ) async {
+      final controller = create(initialPage: 50);
+      await tester.pumpWidget(app(MushafReader(controller: controller)));
+      unawaited(controller.animateToPage(51));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      unawaited(controller.animateToPage(51));
+      await tester.pumpAndSettle();
+      expect(controller.currentPage, 51);
+      expect(visiblePages(tester), [51]);
+    });
+  });
+
   group('zoom', () {
     Future<MushafReaderController> open(WidgetTester tester) async {
       final controller = create(initialPage: 50);
@@ -379,7 +425,7 @@ void main() {
       );
     });
 
-    testWidgets('by trackpad pinch follows the fingers', (tester) async {
+    testWidgets('by pinch follows the fingers in a browser', (tester) async {
       final controller = await open(tester);
       final pointer = TestPointer(1, PointerDeviceKind.trackpad)
         ..hover(tester.getCenter(find.byType(PageView)));
@@ -387,6 +433,62 @@ void main() {
         await tester.sendEventToBinding(pointer.scale(scale));
       }
       expect(controller.sessionReadingBoost.value, closeTo(1.1, 1e-9));
+    });
+
+    testWidgets('by Ctrl and wheel works both ways, and a wheel scrolls', (
+      tester,
+    ) async {
+      final controller = await open(tester);
+      final pointer = TestPointer(1, PointerDeviceKind.mouse)
+        ..hover(tester.getCenter(find.byType(PageView)));
+      Future<void> wheel(double dy) async {
+        await tester.sendEventToBinding(pointer.scroll(Offset(0, dy)));
+        await tester.pump();
+      }
+
+      double top() => tester.getRect(find.byType(PageAyahWidget)).top;
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      for (var i = 0; i < 9; i++) {
+        await wheel(-80);
+      }
+      expect(
+        controller.sessionReadingBoost.value,
+        MushafScale.defaultMaxReadingBoost,
+      );
+      final enlarged = top();
+      await wheel(80);
+      expect(
+        controller.sessionReadingBoost.value,
+        lessThan(MushafScale.defaultMaxReadingBoost),
+      );
+      await wheel(-80);
+      expect(top(), enlarged);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await wheel(80);
+      expect(
+        controller.sessionReadingBoost.value,
+        MushafScale.defaultMaxReadingBoost,
+      );
+      expect(top(), lessThan(enlarged));
+    });
+
+    testWidgets('by pinch works on a desktop trackpad', (tester) async {
+      final controller = await open(tester);
+      final center = tester.getCenter(find.byType(PageView));
+      final fingers = await tester.createGesture(
+        kind: PointerDeviceKind.trackpad,
+      );
+      await fingers.panZoomStart(center);
+      await fingers.panZoomUpdate(center, pan: const Offset(0, 5));
+      expect(controller.sessionReadingBoost.value, isNull);
+      await fingers.panZoomUpdate(center, scale: 1.1);
+      expect(controller.sessionReadingBoost.value, closeTo(1.1, 1e-9));
+      await fingers.panZoomUpdate(center, scale: 0.9);
+      expect(controller.sessionReadingBoost.value, closeTo(0.9, 1e-9));
+      await fingers.panZoomEnd();
+      await tester.pumpAndSettle();
+      expect(controller.currentPage, 50);
     });
 
     testWidgets('gives way to a new zoom from the host', (tester) async {

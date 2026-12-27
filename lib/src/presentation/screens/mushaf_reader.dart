@@ -11,6 +11,7 @@ import 'package:mushaf_reader/src/presentation/mushaf_error_view.dart';
 import 'package:mushaf_reader/src/presentation/mushaf_loading.dart';
 import 'package:mushaf_reader/src/presentation/quran_data_builder.dart';
 import 'package:mushaf_reader/src/presentation/screens/mushaf_page.dart';
+import 'package:mushaf_reader/src/presentation/widgets/wheel_zoom_scope.dart';
 
 /// A convenient widget for displaying a complete Mushaf reader with navigation.
 ///
@@ -22,7 +23,7 @@ import 'package:mushaf_reader/src/presentation/screens/mushaf_page.dart';
 /// When [enablePointerZoom] is true (default):
 /// - **Ctrl/⌘ + scroll** (mouse wheel or trackpad) zooms within
 ///   [MushafScale.minReadingBoost]–[MushafScale.maxReadingBoost]
-/// - **Trackpad pinch** (when the platform emits scale pointer signals)
+/// - **Trackpad pinch**
 /// - **Ctrl/⌘ + / − / 0** zoom in, out, and reset session zoom
 ///
 /// Zoom never exceeds width-fit (no horizontal scrolling). Larger than
@@ -170,6 +171,9 @@ class _MushafReaderState extends State<MushafReader> {
   /// The zoom when the running trackpad pinch began.
   double _pinchBaseBoost = 1;
 
+  /// Whether the fingers on the trackpad moved apart enough to mean a pinch.
+  bool _pinching = false;
+
   bool get _isTwoPage => widget.pagesPerViewport == 2;
 
   MushafScale get _baseScale => (widget.style ?? const MushafStyle()).scale;
@@ -271,8 +275,12 @@ class _MushafReaderState extends State<MushafReader> {
   }
 
   bool _onScrollEnd(ScrollEndNotification notification) {
-    if (notification.depth != 0) return false;
-    final page = _controller.currentPage;
+    final metrics = notification.metrics;
+    if (notification.depth != 0 || metrics is! PageMetrics) return false;
+    // A touch also ends a scroll, with the view still between two pages.
+    final view = metrics.page!;
+    if ((view - view.round()).abs() > 0.01) return false;
+    final page = view.round() * widget.pagesPerViewport + 1;
     if (page != _settledPage) {
       _settledPage = page;
       widget.onPageSettled?.call(page);
@@ -343,13 +351,28 @@ class _MushafReaderState extends State<MushafReader> {
   void _zoomOut() => _zoom(-MushafScale.readingBoostStep);
   void _zoomReset() => _controller.resetSessionReadingBoost();
 
+  double get _zoomNow => _controller.effectiveReadingBoost(scale: _baseScale);
+
+  void _startPinch() {
+    _pinching = false;
+    _pinchBaseBoost = _zoomNow;
+  }
+
+  void _pinchTo(double scale) => _zoom(_pinchBaseBoost * scale - _zoomNow);
+
+  /// Desktop trackpads send these, for two-finger scrolling too.
+  void _onPanZoomUpdate(PointerPanZoomUpdateEvent event) {
+    _pinching = _pinching || (event.scale - 1).abs() > 0.05;
+    if (_pinching) _pinchTo(event.scale);
+  }
+
   void _onPointerSignal(PointerSignalEvent event) {
     final resolver = GestureBinding.instance.pointerSignalResolver;
     if (event is PointerScaleEvent) {
+      // Browsers send these.
       resolver.register(event, (_) {
-        final zoom = _controller.effectiveReadingBoost(scale: _baseScale);
-        if (event.scale == 1) _pinchBaseBoost = zoom;
-        _zoom(_pinchBaseBoost * event.scale - zoom);
+        if (event.scale == 1) _startPinch();
+        _pinchTo(event.scale);
       });
     } else if (event is PointerScrollEvent &&
         (HardwareKeyboard.instance.isControlPressed ||
@@ -404,7 +427,8 @@ class _MushafReaderState extends State<MushafReader> {
     if (!widget.enablePointerZoom) return pages;
 
     return Listener(
-      onPointerSignal: _onPointerSignal,
+      onPointerPanZoomStart: (_) => _startPinch(),
+      onPointerPanZoomUpdate: _onPanZoomUpdate,
       child: CallbackShortcuts(
         bindings: {
           for (final (key, action) in [
@@ -420,7 +444,9 @@ class _MushafReaderState extends State<MushafReader> {
             SingleActivator(key, meta: true): action,
           },
         },
-        child: Focus(child: pages),
+        child: Focus(
+          child: WheelZoomScope(onSignal: _onPointerSignal, child: pages),
+        ),
       ),
     );
   }

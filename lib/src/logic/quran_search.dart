@@ -72,8 +72,12 @@ Iterable<Surah> searchSurahs(List<Surah> surahs, String query) {
     final arabic = normalizeQuranSearchQuery(surah.nameArabic ?? '');
     return switch (wanted) {
       _ when '${surah.number}' == wanted => 100,
+      _ when _isNameOf(surah, query) => 90,
       _ when '${surah.number}'.startsWith(wanted) => 80,
-      _ when english.startsWith(wanted) || arabic.startsWith(wanted) => 70,
+      _
+          when english.startsWith(wanted) ||
+              _shortArabicName(arabic).startsWith(wanted) =>
+        70,
       _ when meaning.startsWith(wanted) => 65,
       _ when english.contains(wanted) || arabic.contains(wanted) => 50,
       _ when meaning.contains(wanted) => 45,
@@ -240,7 +244,9 @@ Future<List<QuranSearchResult>> searchQuran(
 
   final named = RegExp(r'^(.+?)\s+(\d+)$').firstMatch(term);
   if (named != null) {
-    final matches = searchSurahs(surahs, named[1]!).toList();
+    final name = named[1]!;
+    var matches = surahs.where((surah) => _isNameOf(surah, name)).toList();
+    if (matches.isEmpty) matches = searchSurahs(surahs, name).toList();
     if (matches.length == 1) {
       return verse(matches.single.number, int.parse(named[2]!));
     }
@@ -269,6 +275,21 @@ Future<List<QuranSearchResult>> searchQuran(
 bool _names(String arabic, String english, String wanted) =>
     normalizeQuranSearchQuery(arabic).contains(wanted) ||
     normalizeQuranSearchQuery(english).contains(wanted);
+
+/// Whether [query] is the whole name of [surah], with or without its "al".
+bool _isNameOf(Surah surah, String query) {
+  final arabic = _shortArabicName(surah.nameArabic ?? '');
+  final wanted = _shortArabicName(query);
+  final loose = _looseName(query);
+  return wanted.isNotEmpty &&
+      (wanted == arabic ||
+          'ال$wanted' == arabic ||
+          loose.isNotEmpty && loose == _looseName(surah.nameEnglish ?? ''));
+}
+
+/// "الحج" for "سُورَةُ ٱلۡحَجِّ".
+String _shortArabicName(String name) =>
+    normalizeQuranSearchQuery(name).replaceFirst(RegExp(r'^سوره\s+'), '');
 
 /// Drops what Latin spellings of surah names disagree on: a leading "al",
 /// spaces and hyphens, doubled vowels and a final h.

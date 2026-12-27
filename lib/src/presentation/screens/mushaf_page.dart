@@ -18,6 +18,7 @@ import 'package:mushaf_reader/src/presentation/widgets/mushaf_page_fit.dart';
 import 'package:mushaf_reader/src/presentation/widgets/mushaf_page_surah_blocks.dart';
 import 'package:mushaf_reader/src/presentation/widgets/page_number_widget.dart';
 import 'package:mushaf_reader/src/presentation/widgets/surah_name_widget.dart';
+import 'package:mushaf_reader/src/presentation/widgets/wheel_zoom_scope.dart';
 
 /// A widget that displays a single page of the Mushaf (Quran).
 ///
@@ -297,7 +298,13 @@ class _MushafPageState extends State<MushafPage>
             backgroundColor: style.highlightColor,
             // Text without a colour of its own stays readable on the highlight.
             color: ayahStyle.color == ink
-                ? MushafInk.on(MushafInk.paper(context, style.highlightColor))
+                ? MushafInk.on(
+                    MushafInk.paper(
+                      context,
+                      style.highlightColor,
+                      under: paper,
+                    ),
+                  )
                 : null,
           );
 
@@ -358,15 +365,18 @@ class _MushafPageState extends State<MushafPage>
 
     final content = SingleChildScrollView(
       physics: const ClampingScrollPhysics(),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: height.isFinite ? height : 0),
-        child: fixedFonts
-            ? SizedBox(width: width, child: page)
-            : MushafPageFit(
-                viewport: Size(width, height),
-                scale: scale,
-                child: page,
-              ),
+      child: WheelZoomScope.listenInside(
+        context,
+        ConstrainedBox(
+          constraints: BoxConstraints(minHeight: height.isFinite ? height : 0),
+          child: fixedFonts
+              ? SizedBox(width: width, child: page)
+              : MushafPageFit(
+                  viewport: Size(width, height),
+                  scale: scale,
+                  child: page,
+                ),
+        ),
       ),
     );
     return MushafInk(

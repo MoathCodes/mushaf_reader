@@ -29,6 +29,34 @@ void main() {
     }
   });
 
+  test('finds a verse of every surah by each of its names', () async {
+    for (final surah in await repository.getAllSurahs()) {
+      final arabic = surah.nameArabic!;
+      for (final name in [
+        arabic,
+        arabic.split(' ').skip(1).join(' '),
+        surah.nameEnglish!,
+      ]) {
+        expect(await search('$name 1'), ['${surah.number}:1'], reason: name);
+        expect(
+          (await search(name)).first,
+          'surah ${surah.number}',
+          reason: name,
+        );
+      }
+    }
+    for (final (input, verse) in [
+      ('الحج 5', '22:5'),
+      ('حج 5', '22:5'),
+      ('ص ٥', '38:5'),
+      ('ق 5', '50:5'),
+      ('hajj 5', '22:5'),
+      ('asr 1', '103:1'),
+    ]) {
+      expect(await search(input), [verse], reason: input);
+    }
+  });
+
   test('finds nothing where the Quran has no such verse', () async {
     for (final input in ['1:8', '115:1', 'الفاتحة 8', '2:0']) {
       expect(await search(input), isEmpty, reason: input);

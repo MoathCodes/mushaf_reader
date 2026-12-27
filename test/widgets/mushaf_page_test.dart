@@ -208,6 +208,31 @@ void main() {
         );
       });
     }
+
+    for (final (name, brightness, background, ink) in [
+      ('dark page, light app', Brightness.light, Colors.black, Colors.white),
+      ('light page, dark app', Brightness.dark, Colors.white, Colors.black),
+    ]) {
+      testWidgets('can be read under a see-through highlight: $name', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(brightness: brightness),
+            home: Scaffold(
+              body: MushafPage(
+                page: 2,
+                style: MushafStyle(
+                  backgroundColor: background,
+                  highlightColor: Colors.amber.withValues(alpha: 0.3),
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(inks(tester), (ink, ink));
+      });
+    }
   });
 
   testWidgets('works without a design system', (tester) async {
