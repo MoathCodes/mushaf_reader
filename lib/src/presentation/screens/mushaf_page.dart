@@ -193,6 +193,13 @@ class MushafPage extends StatefulWidget {
 
 class _MushafPageState extends State<MushafPage>
     with AutomaticKeepAliveClientMixin {
+  /// Height of the text on the taller of the two opening pages, at the
+  /// reference width.
+  ///
+  /// Pages 1 and 2 face each other and hold a few lines each. With one height
+  /// for both, their surah headers and page numbers are level.
+  static const _openingTextHeight = 369.0;
+
   /// The highlighted ayah when there is no controller to keep it.
   int? _ownSelection;
 
@@ -308,27 +315,32 @@ class _MushafPageState extends State<MushafPage>
                 : null,
           );
 
-    Widget text() => Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ...MushafPageSurahBlocks.build(
-          data: data,
-          repository: _repository,
-          width: layoutWidth,
-          scale: layoutScale,
-          defaultAyahStyle: ayahStyle,
-          activeStyle: activeStyle,
-          mushafStyle: style,
-          basmalahFontSize: scale.getBasmalahFontSize(layoutScale),
-          basmalahGlyph: widget.controller?.basmalah,
-          enableAyahHighlight: widget.enableAyahHighlight,
-          selectedAyahId: _selectedAyahId,
-          onAyahSelection: _onAyahTap,
-          onAyahLongPress: widget.onAyahIdLongPress,
-          onTapSurahHeader: widget.onTapSurahHeader,
-          onLongPressSurahHeader: widget.onLongPressSurahHeader,
-        ),
-      ],
+    Widget text() => ConstrainedBox(
+      constraints: BoxConstraints(
+        minHeight: widget.page <= 2 ? _openingTextHeight * layoutScale : 0,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ...MushafPageSurahBlocks.build(
+            data: data,
+            repository: _repository,
+            width: layoutWidth,
+            scale: layoutScale,
+            defaultAyahStyle: ayahStyle,
+            activeStyle: activeStyle,
+            mushafStyle: style,
+            basmalahFontSize: scale.getBasmalahFontSize(layoutScale),
+            basmalahGlyph: widget.controller?.basmalah,
+            enableAyahHighlight: widget.enableAyahHighlight,
+            selectedAyahId: _selectedAyahId,
+            onAyahSelection: _onAyahTap,
+            onAyahLongPress: widget.onAyahIdLongPress,
+            onTapSurahHeader: widget.onTapSurahHeader,
+            onLongPressSurahHeader: widget.onLongPressSurahHeader,
+          ),
+        ],
+      ),
     );
 
     final page = Column(
