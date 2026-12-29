@@ -24,6 +24,14 @@ import 'package:flutter/widgets.dart';
 /// - [composeStyleModifiers], for chaining multiple modifiers
 typedef StyleModifier = TextStyle Function(TextStyle defaultStyle);
 
+/// Draws the header of a surah around [name], its name in the Mushaf's
+/// lettering. [width] is the room the header should take.
+typedef SurahHeaderBuilder = Widget Function(
+  BuildContext context,
+  double width,
+  Widget name,
+);
+
 /// Chains two [StyleModifier]s so [next] runs after [existing].
 ///
 /// Returns `null` when both inputs are `null`.
@@ -368,6 +376,26 @@ class MushafStyle {
   /// banner. When null, the package default dark SVG is used.
   final String? surahHeaderImageDark;
 
+  /// Draws the surah header itself, in place of a picture.
+  ///
+  /// Use it when the header has to follow the colours of your app:
+  ///
+  /// ```dart
+  /// MushafStyle(
+  ///   surahHeaderBuilder: (context, width, name) => Container(
+  ///     width: width,
+  ///     padding: const EdgeInsets.symmetric(vertical: 8),
+  ///     color: Theme.of(context).colorScheme.primaryContainer,
+  ///     alignment: Alignment.center,
+  ///     child: name,
+  ///   ),
+  /// )
+  /// ```
+  ///
+  /// [surahHeaderImage] and [surahHeaderImageDark] are then not used. The name
+  /// still follows [headerSurahNameStyle] and [headerSurahNameStyleModifier].
+  final SurahHeaderBuilder? surahHeaderBuilder;
+
   /// The background color for highlighted/selected Ayahs.
   ///
   /// This color is used when [activeAyahStyle] is null or doesn't
@@ -411,6 +439,7 @@ class MushafStyle {
     this.pageNumberStyleModifier,
     this.surahHeaderImage,
     this.surahHeaderImageDark,
+    this.surahHeaderBuilder,
     this.highlightColor = const Color.fromARGB(202, 245, 205, 110),
     this.backgroundColor,
     this.scale = const MushafScale(),
@@ -438,6 +467,7 @@ class MushafStyle {
     StyleModifier? pageNumber,
     String? surahHeaderImage,
     String? surahHeaderImageDark,
+    SurahHeaderBuilder? surahHeaderBuilder,
     Color highlightColor = const Color.fromARGB(202, 245, 205, 110),
     Color? backgroundColor,
     MushafScale scale = const MushafScale(),
@@ -452,6 +482,7 @@ class MushafStyle {
       pageNumberStyleModifier: pageNumber,
       surahHeaderImage: surahHeaderImage,
       surahHeaderImageDark: surahHeaderImageDark,
+      surahHeaderBuilder: surahHeaderBuilder,
       highlightColor: highlightColor,
       backgroundColor: backgroundColor,
       scale: scale,
@@ -479,6 +510,7 @@ class MushafStyle {
     StyleModifier? pageNumberStyleModifier,
     String? surahHeaderImage,
     String? surahHeaderImageDark,
+    SurahHeaderBuilder? surahHeaderBuilder,
     Color? highlightColor,
     Color? backgroundColor,
     MushafScale? scale,
@@ -505,6 +537,7 @@ class MushafStyle {
           pageNumberStyleModifier ?? this.pageNumberStyleModifier,
       surahHeaderImage: surahHeaderImage ?? this.surahHeaderImage,
       surahHeaderImageDark: surahHeaderImageDark ?? this.surahHeaderImageDark,
+      surahHeaderBuilder: surahHeaderBuilder ?? this.surahHeaderBuilder,
       highlightColor: highlightColor ?? this.highlightColor,
       backgroundColor: backgroundColor ?? this.backgroundColor,
       scale: scale ?? this.scale,

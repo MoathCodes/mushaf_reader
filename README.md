@@ -144,6 +144,21 @@ MushafReader(
 `surahHeaderImage` and `surahHeaderImageDark` replace the surah banner with an
 image of yours: `.svg`, precompiled `.svg.vec`, or a picture.
 
+`surahHeaderBuilder` draws the banner itself, so it can follow the colours of
+your app. It gets the width to fill and the surah name to place:
+
+```dart
+MushafStyle(
+  surahHeaderBuilder: (context, width, name) => Container(
+    width: width,
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    color: Theme.of(context).colorScheme.primaryContainer,
+    alignment: Alignment.center,
+    child: name,
+  ),
+)
+```
+
 A page always fits its space, so it shows whole without scrolling.
 `MushafScale(readingBoost: 1.1)` makes it larger, up to the full width, and it
 then scrolls up and down. Readers can zoom with Ctrl or ⌘ and the scroll wheel,

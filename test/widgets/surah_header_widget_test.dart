@@ -98,4 +98,88 @@ void main() {
       );
     });
   });
+
+  group('SurahHeaderWidget.builder', () {
+    const own = ValueKey('own-header');
+    Widget draw(BuildContext context, double width, Widget name) => ColoredBox(
+      key: own,
+      color: Theme.of(context).colorScheme.primary,
+      child: SizedBox(
+        width: width,
+        height: 40,
+        child: Center(child: name),
+      ),
+    );
+
+    testWidgets('replaces the picture and keeps the taps and the heading', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final tapped = <int>[];
+      final held = <int>[];
+      await tester.pumpWidget(
+        wrap(
+          SurahHeaderWidget(
+            surahData: testSurah,
+            width: 200,
+            onTap: tapped.add,
+            onLongPress: held.add,
+            builder: draw,
+          ),
+        ),
+      );
+      expect(find.byType(SvgPicture), findsNothing);
+      expect(tester.getSize(find.byKey(own)), const Size(200, 40));
+      expect(
+        find.descendant(
+          of: find.byKey(own),
+          matching: find.byType(SurahNameWidget),
+        ),
+        findsOneWidget,
+      );
+      await tester.tapAt(
+        tester.getTopLeft(find.byKey(own)) + const Offset(4, 4),
+      );
+      await tester.longPress(find.byKey(own));
+      expect(tapped, [2]);
+      expect(held, [2]);
+      expect(
+        tester.getSemantics(find.byType(SurahHeaderWidget)),
+        isSemantics(isHeader: true, hasTapAction: true),
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('draws every header of a page and of a range', (tester) async {
+      await MushafReaderLibrary.ensureInitialized();
+      final style = MushafStyle.modify(surahHeaderBuilder: draw);
+      for (final (reader, headers) in [
+        (MushafPage(page: 604, style: style), 3),
+        (
+          MushafPageRange.onPage(
+            page: 604,
+            startAyahId: 6226,
+            endAyahId: 6230,
+            style: style,
+          ),
+          1,
+        ),
+      ]) {
+        await tester.pumpWidget(wrap(reader));
+        await tester.pumpAndSettle();
+        expect(find.byKey(own), findsNWidgets(headers));
+        expect(find.byType(SvgPicture), findsNothing);
+      }
+    });
+
+    test('is kept by every way to change a style', () {
+      final style = MushafStyle.modify(surahHeaderBuilder: draw);
+      expect(style.copyWith().surahHeaderBuilder, draw);
+      expect(style.modify(ayah: (s) => s).surahHeaderBuilder, draw);
+      expect(
+        const MushafStyle().modify(surahHeaderBuilder: draw).surahHeaderBuilder,
+        draw,
+      );
+    });
+  });
 }

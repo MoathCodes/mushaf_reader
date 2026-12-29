@@ -1,3 +1,10 @@
+## 0.4.2
+
+* `MushafStyle.surahHeaderBuilder` and `SurahHeaderWidget.builder` draw the
+  surah header themselves, so it can follow the colours of your app. Without
+  one, the header is the same picture as before.
+* The surah headers of the two opening pages are level.
+
 ## 0.4.1
 
 * A reader that is shown again, or that changes between one and two pages,

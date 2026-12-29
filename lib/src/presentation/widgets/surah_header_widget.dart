@@ -3,7 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:mushaf_reader/src/core/fonts.dart';
 import 'package:mushaf_reader/src/core/mushaf_constants.dart';
 import 'package:mushaf_reader/src/data/models/mushaf_style.dart'
-    show StyleModifier;
+    show StyleModifier, SurahHeaderBuilder;
 import 'package:mushaf_reader/src/data/models/surah.dart';
 import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
 import 'package:mushaf_reader/src/presentation/mushaf_ink.dart';
@@ -114,6 +114,11 @@ class SurahHeaderWidget extends StatelessWidget {
   @Deprecated('Use customHeaderImageLight instead.')
   final String? customHeaderImage;
 
+  /// Draws the header around the surah name, in place of the banner picture.
+  ///
+  /// Until the name has loaded, it gets an empty box for it.
+  final SurahHeaderBuilder? builder;
+
   /// Optional repository for testing.
   final IQuranRepository? repository;
 
@@ -130,6 +135,7 @@ class SurahHeaderWidget extends StatelessWidget {
     this.customHeaderImageLight,
     this.customHeaderImageDark,
     @Deprecated('Use customHeaderImageLight instead.') this.customHeaderImage,
+    this.builder,
     this.repository,
   }) : _surahNumber = null;
 
@@ -146,6 +152,7 @@ class SurahHeaderWidget extends StatelessWidget {
     this.customHeaderImageLight,
     this.customHeaderImageDark,
     @Deprecated('Use customHeaderImageLight instead.') this.customHeaderImage,
+    this.builder,
     this.repository,
   }) : _surahData = null,
        _surahNumber = surahNumber;
@@ -153,26 +160,32 @@ class SurahHeaderWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final useDark = isDark ?? MushafInk.appPaper(context) == Brightness.dark;
-    final custom = useDark
-        ? customHeaderImageDark
-        : customHeaderImageLight ?? customHeaderImage;
-    final banner = _banner(
-      context,
-      custom ??
-          (useDark
-              ? MushafConstants.surahHeaderDarkAsset
-              : MushafConstants.surahHeaderLightAsset),
-      package: custom == null ? packageName : null,
-    );
-    if (_surahData != null) return _header(banner, _surahData, useDark);
+    if (_surahData != null) return _header(context, _surahData, useDark);
     return QuranDataBuilder<Surah>(
       request: _surahNumber!,
       repository: repository,
       peek: (repository) => repository.getSurahSync(_surahNumber),
       load: (repository) => repository.getSurah(_surahNumber),
-      loading: banner,
-      builder: (context, surah) => _header(banner, surah, useDark),
+      loading: _decorated(context, const SizedBox.shrink(), useDark),
+      builder: (context, surah) => _header(context, surah, useDark),
     );
+  }
+
+  /// [name] with the decoration around it.
+  Widget _decorated(BuildContext context, Widget name, bool dark) {
+    if (builder case final builder?) return builder(context, width, name);
+    final custom = dark
+        ? customHeaderImageDark
+        : customHeaderImageLight ?? customHeaderImage;
+    final banner = _banner(
+      context,
+      custom ??
+          (dark
+              ? MushafConstants.surahHeaderDarkAsset
+              : MushafConstants.surahHeaderLightAsset),
+      package: custom == null ? packageName : null,
+    );
+    return Stack(alignment: Alignment.center, children: [banner, name]);
   }
 
   Widget _banner(BuildContext context, String asset, {String? package}) {
@@ -201,30 +214,29 @@ class SurahHeaderWidget extends StatelessWidget {
     );
   }
 
-  Widget _header(Widget banner, Surah surah, bool dark) => MergeSemantics(
-    child: Semantics(
-      header: true,
-      child: GestureDetector(
-        onTap: onTap == null ? null : () => onTap!(surah.number),
-        onLongPress: onLongPress == null
-            ? null
-            : () => onLongPress!(surah.number),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            banner,
-            MushafInk(
-              paper: dark ? Brightness.dark : Brightness.light,
-              child: SurahNameWidget(
-                surahData: surah,
-                fontSize: fontSize ?? 25,
-                textStyle: textStyle,
-                styleModifier: styleModifier,
+  Widget _header(BuildContext context, Surah surah, bool dark) =>
+      MergeSemantics(
+        child: Semantics(
+          header: true,
+          child: GestureDetector(
+            onTap: onTap == null ? null : () => onTap!(surah.number),
+            onLongPress: onLongPress == null
+                ? null
+                : () => onLongPress!(surah.number),
+            child: _decorated(
+              context,
+              MushafInk(
+                paper: dark ? Brightness.dark : Brightness.light,
+                child: SurahNameWidget(
+                  surahData: surah,
+                  fontSize: fontSize ?? 25,
+                  textStyle: textStyle,
+                  styleModifier: styleModifier,
+                ),
               ),
+              dark,
             ),
-          ],
+          ),
         ),
-      ),
-    ),
-  );
+      );
 }
