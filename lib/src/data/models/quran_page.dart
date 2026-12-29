@@ -50,7 +50,7 @@ abstract class QuranPage with _$QuranPage {
     /// marks the end of a printed line.
     /// Use this with [surahs] to extract specific portions.
     ///
-    /// Render this text using the font returned by
+    /// Render this text in [fontFamily], or without one in the font returned by
     /// `MushafFonts.forPage(pageNumber)`.
     required String glyphText,
 
@@ -69,5 +69,12 @@ abstract class QuranPage with _$QuranPage {
     /// Determined by the first Ayah on the page. Note that Juz boundaries
     /// may occur mid-page, but this represents the primary Juz.
     required int juzNumber,
+
+    /// The font of [glyphText], when it is not the package's own font for this
+    /// page. The app registers it, with a `FontLoader` for example.
+    String? fontFamily,
+
+    /// The basmalah in [fontFamily], for a font that has its own.
+    String? basmalahGlyph,
   }) = _QuranPage;
 }

@@ -8,6 +8,7 @@ import 'package:mushaf_reader/src/data/models/surah.dart';
 import 'package:mushaf_reader/src/data/models/surah_block.dart';
 import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
 import 'package:mushaf_reader/src/presentation/widgets/basmalah_widget.dart';
+import 'package:mushaf_reader/src/presentation/widgets/glyph_text.dart';
 import 'package:mushaf_reader/src/presentation/widgets/page_ayah_widget.dart';
 import 'package:mushaf_reader/src/presentation/widgets/surah_header_widget.dart';
 
@@ -86,15 +87,23 @@ abstract final class MushafPageSurahBlocks {
                 block.surahNumber != 1;
 
       if (renderBasmalah) {
-        widgets.add(
-          BasmalahWidget(
+        widgets.add(switch (data.basmalahGlyph) {
+          final glyph? => GlyphText(
+            glyph,
+            label: BasmalahWidget.spokenText,
+            textAlign: TextAlign.center,
+            style: defaultAyahStyle.copyWith(
+              color: mushafStyle.basmalahStyle?.color,
+            ),
+          ),
+          null => BasmalahWidget(
             fontSize: basmalahFontSize,
             textStyle: mushafStyle.basmalahStyle,
             styleModifier: mushafStyle.basmalahStyleModifier,
             glyph: basmalahGlyph,
             repository: repository,
           ),
-        );
+        });
       }
 
       final compactNewlines =

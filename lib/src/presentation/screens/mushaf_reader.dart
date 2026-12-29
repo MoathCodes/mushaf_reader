@@ -6,6 +6,7 @@ import 'package:mushaf_reader/src/core/mushaf_constants.dart';
 import 'package:mushaf_reader/src/data/models/ayah.dart';
 import 'package:mushaf_reader/src/data/models/mushaf_style.dart';
 import 'package:mushaf_reader/src/data/models/mushaf_style_extensions.dart';
+import 'package:mushaf_reader/src/data/repository/mushaf_page_source.dart';
 import 'package:mushaf_reader/src/logic/mushaf_reader_controller.dart';
 import 'package:mushaf_reader/src/presentation/mushaf_error_view.dart';
 import 'package:mushaf_reader/src/presentation/mushaf_loading.dart';
@@ -58,6 +59,10 @@ class MushafReader extends StatefulWidget {
 
   /// Mushaf pages shown per viewport: `1` (default) or `2`.
   final int pagesPerViewport;
+
+  /// The words of the pages in another riwayah. Without one, the reader shows
+  /// the package's own.
+  final MushafPageSource? pageSource;
 
   /// The initial page to display (1-604).
   ///
@@ -133,6 +138,7 @@ class MushafReader extends StatefulWidget {
     super.key,
     this.controller,
     this.pagesPerViewport = 1,
+    this.pageSource,
     this.initialPage = 1,
     this.reverse = false,
     this.textDirection = TextDirection.rtl,
@@ -456,6 +462,7 @@ class _MushafReaderState extends State<MushafReader> {
       key: ValueKey(page),
       page: page,
       controller: _controller,
+      pageSource: widget.pageSource,
       keepAlive: _keepsAlive(page),
       style: style,
       loadingWidget: widget.pageLoadingWidget,

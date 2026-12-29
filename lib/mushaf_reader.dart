@@ -55,6 +55,7 @@ export 'src/data/models/surah.dart';
 export 'src/data/models/surah_block.dart';
 export 'src/data/repository/bundled_quran_repository.dart';
 export 'src/data/repository/i_quran_repo.dart';
+export 'src/data/repository/mushaf_page_source.dart';
 export 'src/logic/mushaf_reader_controller.dart';
 export 'src/logic/mushaf_reader_listenables.dart'
     show MushafPageListenable, MushafSelectionListenable;

@@ -7,6 +7,7 @@ import 'package:mushaf_reader/src/data/models/mushaf_style.dart';
 import 'package:mushaf_reader/src/data/models/quran_page.dart';
 import 'package:mushaf_reader/src/data/repository/bundled_quran_repository.dart';
 import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
+import 'package:mushaf_reader/src/data/repository/mushaf_page_source.dart';
 import 'package:mushaf_reader/src/logic/mushaf_reader_controller.dart';
 import 'package:mushaf_reader/src/presentation/mushaf_error_view.dart';
 import 'package:mushaf_reader/src/presentation/mushaf_ink.dart';
@@ -96,6 +97,10 @@ class MushafPage extends StatefulWidget {
   /// the highlighted ayah itself.
   final MushafReaderController? controller;
 
+  /// The words of the page in another riwayah. Without one, the page shows the
+  /// package's own.
+  final MushafPageSource? pageSource;
+
   /// Widget to show while the page is loading.
   ///
   /// Defaults to [MushafLoading.none] (no built-in spinner).
@@ -168,6 +173,7 @@ class MushafPage extends StatefulWidget {
     super.key,
     required this.page,
     this.controller,
+    this.pageSource,
     this.loadingWidget,
     this.errorBuilder,
     this.onAyahIdTap,
@@ -233,10 +239,16 @@ class _MushafPageState extends State<MushafPage>
   Widget build(BuildContext context) {
     super.build(context);
     return QuranDataBuilder<QuranPage>(
-      request: widget.page,
+      request: (widget.page, widget.pageSource),
       repository: _repository,
-      peek: (repository) => repository.peekCachedPage(widget.page),
-      load: (repository) => repository.getPage(widget.page),
+      peek: (repository) => switch (widget.pageSource) {
+        final source? => source.peekPage(widget.page),
+        null => repository.peekCachedPage(widget.page),
+      },
+      load: (repository) => switch (widget.pageSource) {
+        final source? => source.loadPage(widget.page),
+        null => repository.getPage(widget.page),
+      },
       loading: widget.loadingWidget ?? MushafLoading.none,
       errorBuilder: widget.errorBuilder ?? MushafErrorView.builder,
       builder: (context, data) => MediaQuery(
@@ -291,6 +303,7 @@ class _MushafPageState extends State<MushafPage>
       pageNumber: widget.page,
       baseSize: ayahFontSize,
       color: ink,
+      family: data.fontFamily,
     );
     final activeStyle =
         style.activeAyahStyle != null || style.activeAyahStyleModifier != null
@@ -300,6 +313,7 @@ class _MushafPageState extends State<MushafPage>
             pageNumber: widget.page,
             baseSize: ayahFontSize,
             color: ink,
+            family: data.fontFamily,
           )
         : ayahStyle.copyWith(
             backgroundColor: style.highlightColor,

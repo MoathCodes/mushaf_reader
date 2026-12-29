@@ -200,6 +200,7 @@ class MushafTextStyleMerger {
   /// [baseSize] - Base font size before scaling (default: 28.0).
   /// [scaleFactor] - Scale multiplier to apply to the font size (default: 1.0).
   /// [color] - The text colour when [userStyle] sets none (default: black).
+  /// [family] - A font of the app's own, in place of the one for the page.
   ///
   /// Returns a [TextStyle] with the correct page-specific QCF4 font and
   /// user customizations applied.
@@ -210,17 +211,15 @@ class MushafTextStyleMerger {
     double baseSize = MushafBaseFontSizes.ayah,
     double scaleFactor = 1.0,
     Color color = const Color(0xFF000000),
+    String? family,
   }) {
-    final fontFamily = MushafFonts.forPage(pageNumber);
+    final fontFamily =
+        family ?? 'packages/$packageName/${MushafFonts.forPage(pageNumber)}';
     final fontSize = (userStyle?.fontSize ?? baseSize) * scaleFactor;
 
-    var result = MushafFonts.pageStyle(fontFamily, fontSize: fontSize)
+    var result = const TextStyle(height: 1.6)
         ._under(userStyle, color)
-        .copyWith(
-          fontFamily: fontFamily,
-          package: packageName,
-          fontSize: fontSize,
-        );
+        .copyWith(fontFamily: fontFamily, fontSize: fontSize);
 
     // Apply modifier; optional fontSize acts as a maximum cap on fitted size.
     if (modifier != null) {
@@ -228,7 +227,6 @@ class MushafTextStyleMerger {
       final maxFontSize = modified.fontSize;
       result = modified.copyWith(
         fontFamily: fontFamily,
-        package: packageName,
         fontSize: maxFontSize != null
             ? (maxFontSize < fontSize ? maxFontSize : fontSize)
             : fontSize,
