@@ -69,6 +69,7 @@ abstract final class MushafPageSurahBlocks {
                 mushafStyle.surahNameStyleModifier,
             customHeaderImageLight: mushafStyle.surahHeaderImage,
             customHeaderImageDark: mushafStyle.surahHeaderImageDark,
+            builder: mushafStyle.surahHeaderBuilder,
             isDark: isDark,
             onTap: onTapSurahHeader,
             onLongPress: onLongPressSurahHeader,
