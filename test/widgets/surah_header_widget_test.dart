@@ -150,6 +150,34 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets('takes taps and long presses where nothing is painted', (
+      tester,
+    ) async {
+      final tapped = <int>[];
+      final held = <int>[];
+      await tester.pumpWidget(
+        wrap(
+          SurahHeaderWidget(
+            surahData: testSurah,
+            width: 300,
+            onTap: tapped.add,
+            onLongPress: held.add,
+            builder: (context, width, name) => SizedBox(
+              key: own,
+              width: width,
+              height: 40,
+              child: Center(child: name),
+            ),
+          ),
+        ),
+      );
+      final corner = tester.getTopLeft(find.byKey(own)) + const Offset(4, 4);
+      await tester.tapAt(corner);
+      await tester.longPressAt(corner);
+      expect(tapped, [2]);
+      expect(held, [2]);
+    });
+
     testWidgets('draws every header of a page and of a range', (tester) async {
       await MushafReaderLibrary.ensureInitialized();
       final style = MushafStyle.modify(surahHeaderBuilder: draw);

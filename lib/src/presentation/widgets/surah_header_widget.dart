@@ -219,6 +219,8 @@ class SurahHeaderWidget extends StatelessWidget {
         child: Semantics(
           header: true,
           child: GestureDetector(
+            // A header drawn by the app can leave parts of itself unpainted.
+            behavior: HitTestBehavior.opaque,
             onTap: onTap == null ? null : () => onTap!(surah.number),
             onLongPress: onLongPress == null
                 ? null
