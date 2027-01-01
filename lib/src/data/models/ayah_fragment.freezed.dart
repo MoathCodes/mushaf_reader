@@ -25,7 +25,14 @@ mixin _$AyahFragment {
 ///
 /// Use with [start] to extract this fragment: `glyphText.substring(start, end)`
  int get end;/// The verse number inside its surah, when the repository supplies it.
- int? get numberInSurah;/// The verse in readable Arabic, for screen readers.
+///
+/// It is 0 for a basmalah that the riwayah does not count as a verse.
+ int? get numberInSurah;/// The first and last of the verses 1-6236 this one holds, when it is not
+/// [ayahId] alone.
+///
+/// A riwayah may count two verses of Hafs as one. Its fragment then stands
+/// for both, and is highlighted when either is selected.
+ int? get firstAyahId; int? get lastAyahId;/// The verse in readable Arabic, for screen readers.
 ///
 /// [QuranPage.glyphText] holds page-font codes that no screen reader can
 /// speak. When this is `null`, only the verse number is announced.
@@ -41,20 +48,20 @@ $AyahFragmentCopyWith<AyahFragment> get copyWith => _$AyahFragmentCopyWithImpl<A
 @override
 bool operator ==(Object other) {
   final _this = this as AyahFragment;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AyahFragment&&(identical(other.ayahId, _this.ayahId) || other.ayahId == _this.ayahId)&&(identical(other.start, _this.start) || other.start == _this.start)&&(identical(other.end, _this.end) || other.end == _this.end)&&(identical(other.numberInSurah, _this.numberInSurah) || other.numberInSurah == _this.numberInSurah)&&(identical(other.spokenText, _this.spokenText) || other.spokenText == _this.spokenText));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AyahFragment&&(identical(other.ayahId, _this.ayahId) || other.ayahId == _this.ayahId)&&(identical(other.start, _this.start) || other.start == _this.start)&&(identical(other.end, _this.end) || other.end == _this.end)&&(identical(other.numberInSurah, _this.numberInSurah) || other.numberInSurah == _this.numberInSurah)&&(identical(other.firstAyahId, _this.firstAyahId) || other.firstAyahId == _this.firstAyahId)&&(identical(other.lastAyahId, _this.lastAyahId) || other.lastAyahId == _this.lastAyahId)&&(identical(other.spokenText, _this.spokenText) || other.spokenText == _this.spokenText));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AyahFragment;
-  return Object.hash(runtimeType,_this.ayahId,_this.start,_this.end,_this.numberInSurah,_this.spokenText);
+  return Object.hash(runtimeType,_this.ayahId,_this.start,_this.end,_this.numberInSurah,_this.firstAyahId,_this.lastAyahId,_this.spokenText);
 }
 
 @override
 String toString() {
   final _this = this as AyahFragment;
-  return 'AyahFragment(ayahId: ${_this.ayahId}, start: ${_this.start}, end: ${_this.end}, numberInSurah: ${_this.numberInSurah}, spokenText: ${_this.spokenText})';
+  return 'AyahFragment(ayahId: ${_this.ayahId}, start: ${_this.start}, end: ${_this.end}, numberInSurah: ${_this.numberInSurah}, firstAyahId: ${_this.firstAyahId}, lastAyahId: ${_this.lastAyahId}, spokenText: ${_this.spokenText})';
 }
 
 
@@ -65,7 +72,7 @@ abstract mixin class $AyahFragmentCopyWith<$Res>  {
   factory $AyahFragmentCopyWith(AyahFragment value, $Res Function(AyahFragment) _then) = _$AyahFragmentCopyWithImpl;
 @useResult
 $Res call({
- int ayahId, int start, int end, int? numberInSurah, String? spokenText
+ int ayahId, int start, int end, int? numberInSurah, int? firstAyahId, int? lastAyahId, String? spokenText
 });
 
 
@@ -82,12 +89,14 @@ class _$AyahFragmentCopyWithImpl<$Res>
 
 /// Create a copy of AyahFragment
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? ayahId = null,Object? start = null,Object? end = null,Object? numberInSurah = freezed,Object? spokenText = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? ayahId = null,Object? start = null,Object? end = null,Object? numberInSurah = freezed,Object? firstAyahId = freezed,Object? lastAyahId = freezed,Object? spokenText = freezed,}) {
   return _then(AyahFragment(
 ayahId: null == ayahId ? _self.ayahId : ayahId // ignore: cast_nullable_to_non_nullable
 as int,start: null == start ? _self.start : start // ignore: cast_nullable_to_non_nullable
 as int,end: null == end ? _self.end : end // ignore: cast_nullable_to_non_nullable
 as int,numberInSurah: freezed == numberInSurah ? _self.numberInSurah : numberInSurah // ignore: cast_nullable_to_non_nullable
+as int?,firstAyahId: freezed == firstAyahId ? _self.firstAyahId : firstAyahId // ignore: cast_nullable_to_non_nullable
+as int?,lastAyahId: freezed == lastAyahId ? _self.lastAyahId : lastAyahId // ignore: cast_nullable_to_non_nullable
 as int?,spokenText: freezed == spokenText ? _self.spokenText : spokenText // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
@@ -174,10 +183,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int ayahId,  int start,  int end,  int? numberInSurah,  String? spokenText)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int ayahId,  int start,  int end,  int? numberInSurah,  int? firstAyahId,  int? lastAyahId,  String? spokenText)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AyahFragment() when $default != null:
-return $default(_that.ayahId,_that.start,_that.end,_that.numberInSurah,_that.spokenText);case _:
+return $default(_that.ayahId,_that.start,_that.end,_that.numberInSurah,_that.firstAyahId,_that.lastAyahId,_that.spokenText);case _:
   return orElse();
 
 }
@@ -195,10 +204,10 @@ return $default(_that.ayahId,_that.start,_that.end,_that.numberInSurah,_that.spo
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int ayahId,  int start,  int end,  int? numberInSurah,  String? spokenText)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int ayahId,  int start,  int end,  int? numberInSurah,  int? firstAyahId,  int? lastAyahId,  String? spokenText)  $default,) {final _that = this;
 switch (_that) {
 case _AyahFragment():
-return $default(_that.ayahId,_that.start,_that.end,_that.numberInSurah,_that.spokenText);case _:
+return $default(_that.ayahId,_that.start,_that.end,_that.numberInSurah,_that.firstAyahId,_that.lastAyahId,_that.spokenText);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -215,10 +224,10 @@ return $default(_that.ayahId,_that.start,_that.end,_that.numberInSurah,_that.spo
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int ayahId,  int start,  int end,  int? numberInSurah,  String? spokenText)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int ayahId,  int start,  int end,  int? numberInSurah,  int? firstAyahId,  int? lastAyahId,  String? spokenText)?  $default,) {final _that = this;
 switch (_that) {
 case _AyahFragment() when $default != null:
-return $default(_that.ayahId,_that.start,_that.end,_that.numberInSurah,_that.spokenText);case _:
+return $default(_that.ayahId,_that.start,_that.end,_that.numberInSurah,_that.firstAyahId,_that.lastAyahId,_that.spokenText);case _:
   return null;
 
 }
@@ -229,8 +238,8 @@ return $default(_that.ayahId,_that.start,_that.end,_that.numberInSurah,_that.spo
 /// @nodoc
 
 
-class _AyahFragment implements AyahFragment {
-   _AyahFragment({required this.ayahId, required this.start, required this.end, this.numberInSurah, this.spokenText});
+class _AyahFragment extends AyahFragment {
+  const _AyahFragment({required this.ayahId, required this.start, required this.end, this.numberInSurah, this.firstAyahId, this.lastAyahId, this.spokenText}): super._();
   
 
 /// The global unique identifier of the Ayah this fragment belongs to.
@@ -246,7 +255,16 @@ class _AyahFragment implements AyahFragment {
 /// Use with [start] to extract this fragment: `glyphText.substring(start, end)`
 @override final  int end;
 /// The verse number inside its surah, when the repository supplies it.
+///
+/// It is 0 for a basmalah that the riwayah does not count as a verse.
 @override final  int? numberInSurah;
+/// The first and last of the verses 1-6236 this one holds, when it is not
+/// [ayahId] alone.
+///
+/// A riwayah may count two verses of Hafs as one. Its fragment then stands
+/// for both, and is highlighted when either is selected.
+@override final  int? firstAyahId;
+@override final  int? lastAyahId;
 /// The verse in readable Arabic, for screen readers.
 ///
 /// [QuranPage.glyphText] holds page-font codes that no screen reader can
@@ -263,18 +281,18 @@ _$AyahFragmentCopyWith<_AyahFragment> get copyWith => __$AyahFragmentCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AyahFragment&&(identical(other.ayahId, ayahId) || other.ayahId == ayahId)&&(identical(other.start, start) || other.start == start)&&(identical(other.end, end) || other.end == end)&&(identical(other.numberInSurah, numberInSurah) || other.numberInSurah == numberInSurah)&&(identical(other.spokenText, spokenText) || other.spokenText == spokenText));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AyahFragment&&(identical(other.ayahId, ayahId) || other.ayahId == ayahId)&&(identical(other.start, start) || other.start == start)&&(identical(other.end, end) || other.end == end)&&(identical(other.numberInSurah, numberInSurah) || other.numberInSurah == numberInSurah)&&(identical(other.firstAyahId, firstAyahId) || other.firstAyahId == firstAyahId)&&(identical(other.lastAyahId, lastAyahId) || other.lastAyahId == lastAyahId)&&(identical(other.spokenText, spokenText) || other.spokenText == spokenText));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,ayahId,start,end,numberInSurah,spokenText);
+    return Object.hash(runtimeType,ayahId,start,end,numberInSurah,firstAyahId,lastAyahId,spokenText);
 }
 
 @override
 String toString() {
-    return 'AyahFragment(ayahId: $ayahId, start: $start, end: $end, numberInSurah: $numberInSurah, spokenText: $spokenText)';
+    return 'AyahFragment(ayahId: $ayahId, start: $start, end: $end, numberInSurah: $numberInSurah, firstAyahId: $firstAyahId, lastAyahId: $lastAyahId, spokenText: $spokenText)';
 }
 
 
@@ -285,7 +303,7 @@ abstract mixin class _$AyahFragmentCopyWith<$Res> implements $AyahFragmentCopyWi
   factory _$AyahFragmentCopyWith(_AyahFragment value, $Res Function(_AyahFragment) _then) = __$AyahFragmentCopyWithImpl;
 @override @useResult
 $Res call({
- int ayahId, int start, int end, int? numberInSurah, String? spokenText
+ int ayahId, int start, int end, int? numberInSurah, int? firstAyahId, int? lastAyahId, String? spokenText
 });
 
 
@@ -302,12 +320,14 @@ class __$AyahFragmentCopyWithImpl<$Res>
 
 /// Create a copy of AyahFragment
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? ayahId = null,Object? start = null,Object? end = null,Object? numberInSurah = freezed,Object? spokenText = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? ayahId = null,Object? start = null,Object? end = null,Object? numberInSurah = freezed,Object? firstAyahId = freezed,Object? lastAyahId = freezed,Object? spokenText = freezed,}) {
   return _then(_AyahFragment(
 ayahId: null == ayahId ? _self.ayahId : ayahId // ignore: cast_nullable_to_non_nullable
 as int,start: null == start ? _self.start : start // ignore: cast_nullable_to_non_nullable
 as int,end: null == end ? _self.end : end // ignore: cast_nullable_to_non_nullable
 as int,numberInSurah: freezed == numberInSurah ? _self.numberInSurah : numberInSurah // ignore: cast_nullable_to_non_nullable
+as int?,firstAyahId: freezed == firstAyahId ? _self.firstAyahId : firstAyahId // ignore: cast_nullable_to_non_nullable
+as int?,lastAyahId: freezed == lastAyahId ? _self.lastAyahId : lastAyahId // ignore: cast_nullable_to_non_nullable
 as int?,spokenText: freezed == spokenText ? _self.spokenText : spokenText // ignore: cast_nullable_to_non_nullable
 as String?,
   ));

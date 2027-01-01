@@ -91,6 +91,17 @@ stopped moving:
 MushafReader(controller: controller, onPageSettled: savePage);
 ```
 
+## Another riwayah
+
+The package holds the pages of Hafs. To show Warsh or any other riwayah, give
+the reader a `MushafPageSource` with your own pages and fonts:
+
+```dart
+MushafReader(controller: controller, pageSource: warsh);
+```
+
+Page turns, selection, zoom and dark mode work as before.
+
 ## Search
 
 ```dart

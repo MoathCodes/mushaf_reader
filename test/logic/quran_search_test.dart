@@ -123,6 +123,22 @@ void main() {
     expect(results.first.ayah, await repository.getAyahBySurah(2, 255, false));
   });
 
+  test('a riwayah can say which verse a typed number is', () async {
+    AyahReference? warsh(AyahReference typed) => switch (typed) {
+      // Warsh counts 2:1 and 2:2 of Hafs as one verse, so its 2:5 is 2:6.
+      AyahReference(surah: 2, ayah: > 285) => null,
+      AyahReference(surah: 2, :final ayah) => AyahReference(
+        surah: 2,
+        ayah: ayah + 1,
+      ),
+      _ => typed,
+    };
+    final results = await searchQuran(repository, '2:5', ayahOf: warsh);
+    expect(results.single.number, 5);
+    expect(results.single.ayah!.position.ayah, 6);
+    expect(await searchQuran(repository, '2:286', ayahOf: warsh), isEmpty);
+  });
+
   test('blank input finds nothing', () async {
     expect(await search('   '), isEmpty);
     expect(await search('zzzz'), isEmpty);

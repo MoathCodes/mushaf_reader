@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:mushaf_reader/src/data/models/ayah_fragment.dart';
 import 'package:mushaf_reader/src/presentation/mushaf_labels.dart';
 import 'package:mushaf_reader/src/presentation/widgets/ayah_semantics.dart';
+import 'package:mushaf_reader/src/presentation/widgets/basmalah_widget.dart';
 
 /// A widget that displays Ayah text with per-Ayah tap and highlight support.
 ///
@@ -134,7 +135,8 @@ class _PageAyahWidgetState extends State<PageAyahWidget> {
     var offset = 0;
     for (final ayah in widget.ayahs) {
       final id = ayah.ayahId;
-      final selected = widget.selectedAyahId == id;
+      final chosen = widget.selectedAyahId;
+      final selected = chosen != null && ayah.covers(chosen);
       var text = widget.fullText.substring(ayah.start, ayah.end);
       if (widget.removeNewLines) text = text.replaceAll('\n', '');
 
@@ -155,7 +157,9 @@ class _PageAyahWidgetState extends State<PageAyahWidget> {
         AyahSemanticsNode(
           start: offset,
           end: offset += text.length,
-          label: labels.ayah(ayah.numberInSurah ?? id, ayah.spokenText),
+          label: ayah.numberInSurah == 0
+              ? ayah.spokenText ?? BasmalahWidget.spokenText
+              : labels.ayah(ayah.numberInSurah ?? id, ayah.spokenText),
           selected: canTap ? selected : null,
           onTap: canTap ? () => _tap(id) : null,
           onLongPress: canLongPress ? () => _longPress(id) : null,

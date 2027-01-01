@@ -449,11 +449,13 @@ class MushafReaderController implements Listenable {
     String input, {
     int maxSurahs = 6,
     int maxAyahs = 20,
+    quran_search.AyahLookup? ayahOf,
   }) => quran_search.searchQuran(
     _repo,
     input,
     maxSurahs: maxSurahs,
     maxAyahs: maxAyahs,
+    ayahOf: ayahOf,
   );
 
   /// Verses whose text contains [query], in Quran order.

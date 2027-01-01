@@ -1,3 +1,16 @@
+## 0.5.0
+
+* `MushafReader.pageSource` and `MushafPage.pageSource` show the Mushaf in
+  another riwayah. Your app supplies the pages and their fonts; page turns,
+  selection, zoom and dark mode work as before. Without one, the pages are
+  those of Hafs in the package.
+* `QuranPage.fontFamily` and `QuranPage.basmalahGlyph` name the font and the
+  basmalah of such a page.
+* `AyahFragment.firstAyahId`, `AyahFragment.lastAyahId` and
+  `AyahFragment.covers` stand for a verse that holds several of Hafs.
+* `searchQuran` and `MushafReaderController.search` take `ayahOf`, which says
+  which verse a typed number is in another riwayah.
+
 ## 0.4.2
 
 * `MushafStyle.surahHeaderBuilder` and `SurahHeaderWidget.builder` draw the

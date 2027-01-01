@@ -2,7 +2,7 @@ name: mushaf_reader
 description: >-
   Quran pages of the Madinah Mushaf for Flutter, line for line as printed, with
   verse taps, search, navigation and screen reader support. Works offline.
-version: 0.4.2
+version: 0.5.0
 license: MIT
 homepage: https://github.com/MoathCodes/mushaf_reader
 repository: https://github.com/MoathCodes/mushaf_reader

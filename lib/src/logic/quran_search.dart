@@ -7,6 +7,9 @@ import 'package:mushaf_reader/src/data/models/juz.dart';
 import 'package:mushaf_reader/src/data/models/surah.dart';
 import 'package:mushaf_reader/src/data/repository/i_quran_repo.dart';
 
+/// Finds the verse of Hafs that a riwayah numbers as [typed], or null.
+typedef AyahLookup = AyahReference? Function(AyahReference typed);
+
 /// What a [QuranSearchResult] points at.
 enum QuranSearchKind {
   /// A whole surah.
@@ -146,6 +149,7 @@ Future<List<QuranSearchResult>> searchQuran(
   String input, {
   int maxSurahs = 6,
   int maxAyahs = 20,
+  AyahLookup? ayahOf,
 }) async {
   final query = normalizeQuranSearchQuery(input);
   if (query.isEmpty) return const [];
@@ -154,12 +158,14 @@ Future<List<QuranSearchResult>> searchQuran(
       surahs.where((surah) => surah.number == number).firstOrNull;
 
   Future<List<QuranSearchResult>> verse(int surah, int number) async {
-    if (!AyahReference(surah: surah, ayah: number).isValid) return const [];
+    final typed = AyahReference(surah: surah, ayah: number);
+    final place = ayahOf == null ? typed : ayahOf(typed);
+    if (place == null || !place.isValid) return const [];
     return [
       QuranSearchResult(
         QuranSearchKind.ayah,
         number,
-        ayah: await repository.getAyahBySurah(surah, number),
+        ayah: await repository.getAyahBySurah(place.surah, place.ayah),
         surah: surahOf(surah),
       ),
     ];

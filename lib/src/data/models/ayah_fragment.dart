@@ -30,7 +30,7 @@ part 'ayah_fragment.freezed.dart';
 @freezed
 abstract class AyahFragment with _$AyahFragment {
   /// Creates an [AyahFragment] with the Ayah ID and text boundaries.
-  factory AyahFragment({
+  const factory AyahFragment({
     /// The global unique identifier of the Ayah this fragment belongs to.
     ///
     /// Range: 1-6236 (Al-Fatiha:1 to An-Nas:6)
@@ -47,7 +47,17 @@ abstract class AyahFragment with _$AyahFragment {
     required int end,
 
     /// The verse number inside its surah, when the repository supplies it.
+    ///
+    /// It is 0 for a basmalah that the riwayah does not count as a verse.
     int? numberInSurah,
+
+    /// The first and last of the verses 1-6236 this one holds, when it is not
+    /// [ayahId] alone.
+    ///
+    /// A riwayah may count two verses of Hafs as one. Its fragment then stands
+    /// for both, and is highlighted when either is selected.
+    int? firstAyahId,
+    int? lastAyahId,
 
     /// The verse in readable Arabic, for screen readers.
     ///
@@ -55,4 +65,10 @@ abstract class AyahFragment with _$AyahFragment {
     /// speak. When this is `null`, only the verse number is announced.
     String? spokenText,
   }) = _AyahFragment;
+
+  const AyahFragment._();
+
+  /// Whether the verse numbered [id] of the 6236 is part of this one.
+  bool covers(int id) =>
+      id >= (firstAyahId ?? ayahId) && id <= (lastAyahId ?? ayahId);
 }

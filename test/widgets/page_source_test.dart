@@ -86,4 +86,91 @@ void main() {
     expect(find.byType(BasmalahWidget), findsNothing);
     expect(find.bySemanticsLabel(BasmalahWidget.spokenText), findsWidgets);
   });
+
+  /// Page 604 as a riwayah that counts its first two verses as one, and its
+  /// third as two.
+  QuranPage recounted() {
+    final page = BundledQuranRepository.shared.peekCachedPage(604)!;
+    final block = page.surahs.first;
+    final [first, second, third, ...rest] = block.ayahs;
+    final half = (third.start + third.end) ~/ 2;
+    return page.copyWith(
+      fontFamily: 'Riwayah_604',
+      surahs: [
+        block.copyWith(
+          ayahs: [
+            first.copyWith(
+              end: second.end,
+              numberInSurah: 0,
+              lastAyahId: second.ayahId,
+            ),
+            third.copyWith(end: half, numberInSurah: 1),
+            third.copyWith(start: half, numberInSurah: 2),
+            ...rest,
+          ],
+        ),
+        ...page.surahs.skip(1),
+      ],
+    );
+  }
+
+  List<TextSpan> spans(WidgetTester tester) {
+    final text = tester.widget<RichText>(
+      find
+          .descendant(
+            of: find.byType(PageAyahWidget).first,
+            matching: find.byType(RichText),
+          )
+          .first,
+    );
+    return (text.text as TextSpan).children!.cast<TextSpan>();
+  }
+
+  testWidgets('a verse that holds two of Hafs is highlighted for either', (
+    tester,
+  ) async {
+    final first = recounted().surahs.first.ayahs.first;
+    await pump(tester, _Recounted(recounted()));
+    for (final id in [first.ayahId, first.ayahId + 1]) {
+      controller.selectAyah(id);
+      await tester.pump();
+      final shown = spans(tester);
+      expect(shown[0].style, isNot(shown[1].style), reason: '$id');
+      expect(shown[1].style, shown[3].style, reason: '$id');
+    }
+  });
+
+  testWidgets('both halves of a split verse are highlighted together', (
+    tester,
+  ) async {
+    await pump(tester, _Recounted(recounted()));
+    controller.selectAyah(recounted().surahs.first.ayahs[1].ayahId);
+    await tester.pump();
+    final shown = spans(tester);
+    expect(shown[1].style, shown[2].style);
+    expect(shown[1].style, isNot(shown[0].style));
+  });
+
+  testWidgets('a basmalah without a number is read as its words', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pump(tester, _Recounted(recounted()));
+    expect(find.bySemanticsLabel(RegExp('بسم|بِسْمِ|بِسۡمِ')), findsWidgets);
+    semantics.dispose();
+  });
+}
+
+class _Recounted implements MushafPageSource {
+  const _Recounted(this.page);
+
+  final QuranPage page;
+
+  @override
+  QuranPage? peekPage(int number) => number == 604
+      ? page
+      : BundledQuranRepository.shared.peekCachedPage(number);
+
+  @override
+  Future<QuranPage> loadPage(int number) async => peekPage(number)!;
 }
